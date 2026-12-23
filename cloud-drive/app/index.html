@@ -410,7 +410,7 @@ aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--go
 <button class="primary" onclick="openUpload()">⬆ 上传文件</button>
 <input type="file" id="picker" multiple hidden onchange="queueFiles(this.files);this.value=''">
 <input type="file" id="folderPicker" webkitdirectory multiple hidden onchange="queueFolder(this.files);this.value=''">
-<button onclick="mkdir()">📁 新建文件夹</button>
+<button onclick="mkdir()">新建文件夹</button>
 <button onclick="offlineDl()">离线下载</button>
 
 <button id="purgeAll" class="danger" hidden onclick="purgeAll()">清空回收站</button>
@@ -436,7 +436,7 @@ aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--go
 <button onclick="sheetPick('')">📄 上传文件</button>
 <button onclick="sheetPick('image/*')">🖼️ 上传图片</button>
 <button onclick="sheetPick('video/*')">🎬 上传视频</button>
-<button onclick="document.getElementById('uploadSheet').close();mkdir()">📁 新建文件夹</button>
+<button onclick="document.getElementById('uploadSheet').close();mkdir()">新建文件夹</button>
 <button onclick="document.getElementById('uploadSheet').close()">取消</button></dialog>
 <div id="toast"></div>
 <div id="transfer" class="glass">
