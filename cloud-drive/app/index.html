@@ -425,7 +425,7 @@ aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--go
 <div class="emptybox glass" id="empty" hidden>📭<br>这里是空的<br><span class="muted">拖拽文件到上方区域即可上传</span></div>
 <footer class="copyright">© <span class="copyYear">2026</span> 灵风AI管理系统</footer></main></div></div>
 
-<nav id="bottomNav">
+<nav id="bottomNav" style="display:none">
 <button data-bn="home" class="on" onclick="bnHome()"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>首页</button>
 <button data-bn="files" onclick="bnGo('files')"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>文件</button>
 <button class="up" onclick="openUploadSheet()"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>上传</button>
@@ -459,9 +459,9 @@ async function api(url,opts={}){opts.headers={...(opts.headers||{}),"X-CSRF-Toke
  const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));
  if(r.status===401&&!url.includes("login"))showLogin();
  if(!r.ok)throw new Error(d.detail||("HTTP "+r.status));return d}
-function showLogin(){$("app").hidden=true;$("loginWrap").hidden=false;$("login").hidden=false}
+function showLogin(){$("app").hidden=true;$("bottomNav").style.display="none";$("loginWrap").hidden=false;$("login").hidden=false}
 async function doLogin(){try{const d=await api("/api/login",{method:"POST",body:{username:$("u").value,password:$("p").value}});
- csrf=d.csrf;$("loginWrap").hidden=true;$("login").hidden=true;$("app").hidden=false;setView(view);load();loadOverview();recoverTasks()}catch(e){$("lerr").textContent=e.message}}
+ csrf=d.csrf;$("loginWrap").hidden=true;$("login").hidden=true;$("app").hidden=false;$("bottomNav").style.display="";setView(view);load();loadOverview();recoverTasks()}catch(e){$("lerr").textContent=e.message}}
 async function logout(){await api("/api/logout",{method:"POST",body:{}});location.reload()}
 function fmt(n){if(n<1024)return n+" B";const u=["KB","MB","GB","TB"];let i=-1;do{n/=1024;i++}while(n>=1024&&i<3);return n.toFixed(2)+" "+u[i]}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
