@@ -362,6 +362,14 @@ aside.collapsed .nav button .ic{font-size:20px}
 aside.collapsed #sidebarToggle{font-size:0}
 aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--gold)}
 #sidebarToggle{margin-top:14px;width:100%}
+
+@media(max-width:900px){
+ aside{background:#101010}
+ aside .nav{flex-direction:column;flex-wrap:nowrap;gap:4px}
+ aside .nav button{width:100%;box-sizing:border-box;padding:13px 14px;font-size:16px}
+ aside .navgroup{width:100%;margin:18px 8px 4px}
+ #sidebarToggle{display:none}
+}
 </style></head><body>
 <div id="loginWrap"><div id="login" class="glass" hidden><h2 style="text-align:center">☁️ 灵风AI云盘</h2>
 <label>用户名<input id="u" value="admin" autocomplete="username"></label>
