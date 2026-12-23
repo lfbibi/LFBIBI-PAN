@@ -611,7 +611,7 @@ function render(){const g=$("grid");g.className=view==="list"?"list":"grid";g.st
   <button class="fav ${it.favorite?"on":""}" title="收藏" onclick="event.stopPropagation();toggleFav('${it.id}')">${it.favorite?"★":"☆"}</button>
   <input type="checkbox" class="sel" ${selected.has(it.id)?"checked":""} onchange="toggleSel('${it.id}',this.checked)" onclick="event.stopPropagation()">
   <div class="thumb">${thumb(it)}</div>
-  <div class="name" title="${esc(it.name)}">${esc(it.name)}</div>
+  <div class="name" title="${esc(it.name)}">${it.pinned?"📌 ":""}${esc(it.name)}</div>
   <div class="meta">${it.is_dir?"文件夹":fmt(it.size)} · ${(it.modified_at||"").slice(0,16).replace("T"," ")}</div>
   <div class="ops">${ops(it)}</div></div>`).join("");
  g.querySelectorAll(".card").forEach(card=>{
@@ -662,6 +662,7 @@ function ctxMenu(e,id){e.preventDefault();const it=find(id);if(!it)return false;
       <button onclick="moveCopy('${id}','move');hideCtx()">移动到…</button>
       <button onclick="moveCopy('${id}','copy');hideCtx()">复制到…</button>
       <button onclick="toggleFav('${id}');hideCtx()">收藏/取消收藏</button>
+      <button onclick="togglePin('${id}');hideCtx()">${find(id)&&find(id).pinned?"取消置顶":"📌 置顶"}</button>
       <button onclick="showDetail('${id}');hideCtx()">文件详情</button>
       <button onclick="trash('${id}');hideCtx()">删除</button>`}
  m.innerHTML=h;m.style.display="block";
@@ -669,6 +670,7 @@ function ctxMenu(e,id){e.preventDefault();const it=find(id);if(!it)return false;
  return false}
 function hideCtx(){$("ctx").style.display="none"}
 document.addEventListener("click",hideCtx);
+async function togglePin(id){try{await api("/api/pin",{method:"POST",body:{id}});load()}catch(e){uiAlert(e.message)}}
 async function toggleFav(id){try{await api("/api/favorite",{method:"POST",body:{id}});load()}catch(e){uiAlert(e.message)}}
 async function showDetail(id){try{const d=await api("/api/detail/"+id);
  $("detailPanel").innerHTML=`<button style="float:right" onclick="document.getElementById('detailPanel').classList.remove('show')">✕</button>
@@ -762,11 +764,11 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
   <button style="flex:1;padding:10px 4px" onclick="prevNext('${id}',1)">下一张</button></p>
   <img id="pvImg" src="/api/preview/${id}" style="max-width:100%;transition:transform .2s"></div>`;
  else if(isVideoFile(it)){b.innerHTML=`<div style="position:relative"><video id="pvVideo" controls autoplay src="/api/preview/${id}" crossorigin="use-credentials" onerror="this.outerHTML='<p>浏览器无法解码此视频，可下载后播放。</p>'"><track kind="subtitles" src="/api/subtitle/${id}" srclang="zh" label="字幕" default></video>
-  <button id="pvPlayBtn" onclick="togglePlay()" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;font-size:26px;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.7);display:none">▶</button></div>
+  <button id="pvPlayBtn" onclick="togglePlay();this.blur()" style="outline:none;-webkit-tap-highlight-color:transparent;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;font-size:26px;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.7);display:none">▶</button></div>
   <p style="display:flex;gap:8px;justify-content:center;margin:10px 0 0">${[0.5,1,1.25,1.5,2].map(r=>`<button style="flex:1;padding:8px 4px" onclick="setRate(${r})">${r}×</button>`).join("")}
   <button class="primary" style="flex:1.4;padding:8px 4px" onclick="videoFull()">全屏</button></p>`;
   const v=b.querySelector("#pvVideo");
-  v.addEventListener("play",syncPlayBtn);v.addEventListener("pause",syncPlayBtn);
+  v.addEventListener("play",syncPlayBtn);v.addEventListener("playing",syncPlayBtn);v.addEventListener("pause",syncPlayBtn);
   v.addEventListener("click",()=>togglePlay());const saved=parseFloat(localStorage.getItem("resume_"+id)||0);
   v.addEventListener("loadedmetadata",()=>{if(saved>5&&saved<v.duration-5){v.currentTime=saved;showToast("已续播到 "+Math.floor(saved/60)+":"+String(Math.floor(saved%60)).padStart(2,"0"))}});
   v.addEventListener("timeupdate",()=>{if(v.currentTime>3)localStorage.setItem("resume_"+id,v.currentTime)});

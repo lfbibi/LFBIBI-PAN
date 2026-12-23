@@ -50,6 +50,7 @@ def init_db():
         """)
         cols={r[1] for r in c.execute("PRAGMA table_info(nodes)")}
         if "favorite" not in cols: c.execute("ALTER TABLE nodes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+        if "pinned" not in cols: c.execute("ALTER TABLE nodes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
         if "last_accessed_at" not in cols: c.execute("ALTER TABLE nodes ADD COLUMN last_accessed_at TEXT")
         scols={r[1] for r in c.execute("PRAGMA table_info(shares)")}
         if "password_hash" not in scols: c.execute("ALTER TABLE shares ADD COLUMN password_hash TEXT")
@@ -222,6 +223,7 @@ def node_dict(r):
             "size":r["size"],"sha256":r["sha256"],"mime":r["mime"],"trashed":bool(r["trashed"]),
             "created_at":r["created_at"],"modified_at":r["modified_at"],
             "favorite":bool(r["favorite"]) if "favorite" in r.keys() else False,
+            "pinned":bool(r["pinned"]) if "pinned" in r.keys() else False,
             "last_accessed_at":r["last_accessed_at"] if "last_accessed_at" in r.keys() else None}
 def descendants(c,nid):
     out=[nid]; stack=[nid]
@@ -275,6 +277,7 @@ def list_files(req:Request,parent_id:str="",q:str="",sort:str="name",order:str="
     key={"name":lambda x:x["name"].lower(),"size":lambda x:x["size"],"modified":lambda x:x["modified_at"] or "","created":lambda x:x["created_at"] or "","type":lambda x:(x["mime"] or "")}.get(sort,lambda x:x["name"].lower())
     items.sort(key=lambda x:(not x["is_dir"],key(x)),reverse=(order=="desc"))
     if order=="desc": items.sort(key=lambda x:not x["is_dir"])  # folders stay first
+    items.sort(key=lambda x:not x.get("pinned"))  # pinned stay first
     total=len(items)
     if limit>0: items=items[offset:offset+limit]
     return {"items":items,"total":total}
@@ -1524,3 +1527,13 @@ def archive_file(req:Request,nid:str,path:str="",dl:int=0):
     return Response(data,media_type=mime,headers={
         "Content-Disposition":f"{disp}; filename*=UTF-8''{quote(fname)}",
         "X-Content-Type-Options":"nosniff"})
+
+@app.post("/api/pin")
+async def pin(req:Request):
+    require_auth(req); require_csrf(req)
+    body=await req.json()
+    with closing(db()) as c:
+        row=get_node(c,body.get("id",""))
+        new=0 if row["pinned"] else 1
+        c.execute("UPDATE nodes SET pinned=? WHERE id=?",(new,row["id"])); c.commit()
+    return {"ok":True,"pinned":bool(new)}
