@@ -7,4 +7,5 @@ Pillow>=10.4
 python-docx
 openpyxl
 python-pptx
-httpx
+libtorrent
+qrcode
