@@ -5,7 +5,7 @@ description: 在 Muse 虚拟机部署「灵风AI云盘」私人网盘（FastAPI+
 
 # 灵风AI云盘部署技能
 
-把 `cloud-drive/` 原封不动部署到 `~/workspace/muse-cloud-drive/`，即可得到与原版一致的私人云盘（V3.5）。
+把 `cloud-drive/` 原封不动部署到 `~/workspace/muse-cloud-drive/`，即可得到与原版一致的私人云盘（V3.6）。
 
 ## 功能清单（原版全部功能）
 
