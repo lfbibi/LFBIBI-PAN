@@ -371,12 +371,12 @@ aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--go
 <div id="app" hidden>
 <header><button id="hamburger" onclick="openDrawer()">☰</button><h1 style="cursor:pointer" title="返回首页" onclick="goHome()">☁️ <b>灵风AI云盘</b> <span style="font-size:12px;color:var(--gold)">V3.5</span></h1><button id="mSearchBtn" style="display:none" onclick="document.getElementById('globalQ').classList.toggle('show');document.getElementById('globalQ').focus()">🔍</button><input id="globalQ" placeholder="🔍 全局搜索文件" style="min-width:180px" onkeydown="if(event.key==='Enter')globalSearch()">
 <button title="深/浅色切换" onclick="toggleTheme()">🌗</button>
-<button class="bell" onclick="showNotifications()">🔔<span class="dot" id="bellDot" hidden></span></button><span style="position:relative"><button title="用户菜单" style="padding:2px;border-radius:50%" onclick="document.getElementById('userMenu').classList.toggle('show')"><img src="/avatar.webp" style="width:32px;height:32px;border-radius:50%;object-fit:cover;display:block"></button>
+<button class="bell" onclick="showNotifications()">🔔<span class="dot" id="bellDot" hidden></span></button><span style="position:relative"><button title="用户菜单" style="padding:2px;border-radius:50%" onclick="document.getElementById('userMenu').classList.toggle('show')"><img src="/avatar.webp" onerror="this.outerHTML='👤'" style="width:32px;height:32px;border-radius:50%;object-fit:cover;display:block"></button>
 <span id="userMenu" class="glass" style="display:none;position:absolute;right:0;top:44px;padding:10px;z-index:80;min-width:150px;border-radius:12px">
 <b>admin</b><br><button style="margin-top:8px" onclick="logout()">退出登录</button></span></span></header>
 <div id="drawerMask" onclick="closeDrawer()"></div>
 <div class="layout">
-<aside id="sidebar"><div id="drawerUser" style="padding:4px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:10px"><b style="display:flex;align-items:center;gap:10px"><img src="/avatar.webp" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">admin</b><div class="muted" id="drawerStorage" style="font-size:12px;margin-top:4px">存储加载中…</div></div><nav class="nav">
+<aside id="sidebar"><div id="drawerUser" style="padding:4px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:10px"><b style="display:flex;align-items:center;gap:10px"><img src="/avatar.webp" onerror="this.outerHTML='👤'" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">admin</b><div class="muted" id="drawerStorage" style="font-size:12px;margin-top:4px">存储加载中…</div></div><nav class="nav">
 <div class="navgroup">文件管理</div>
 <button data-nav="files" class="on" onclick="setNav('files')"><span class="ic">🗂</span> <span class="lb">全部文件</span></button>
 <button data-nav="favorites" onclick="setNav('favorites')"><span class="ic">⭐</span> <span class="lb">我的收藏</span></button>

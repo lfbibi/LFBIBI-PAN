@@ -1329,7 +1329,9 @@ def service_worker():
 
 @app.get("/avatar.webp")
 def avatar_img():
-    return FileResponse(BASE/"app"/"avatar.webp",media_type="image/webp")
+    f=BASE/"app"/"avatar.webp"
+    if not f.exists(): raise HTTPException(404,"no avatar")
+    return FileResponse(f,media_type="image/webp")
 
 @app.get("/",response_class=HTMLResponse)
 def index():
