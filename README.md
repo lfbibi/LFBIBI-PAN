@@ -46,3 +46,17 @@ cd ~/workspace/muse-cloud-drive && bash setup.sh
 - 云盘代码：`cloud-drive/`（FastAPI + SQLite + 单文件前端 + Cloudflare Tunnel）
 
 本仓库已脱敏：不含任何密码、隧道凭据、直链与文件数据，setup.sh 现场生成随机密钥密码。
+## 更新方法（skill 有新版时）
+
+对你的 Muse 说：「更新灵风AI云盘 skill：https://github.com/lfbibi/LFBIBI-PAN」
+
+Muse 执行：
+```bash
+cd ~/workspace/custom-skills/lingfeng-cloud-drive && git pull
+# 只覆盖代码，不动 data/、.env、LOGIN.txt、tunnel/ 凭据、app/avatar.webp
+cp cloud-drive/app/main.py cloud-drive/app/index.html ~/workspace/muse-cloud-drive/app/
+cp cloud-drive/requirements.txt ~/workspace/muse-cloud-drive/
+cd ~/workspace/muse-cloud-drive && .venv/bin/pip install -q -r requirements.txt
+systemctl restart muse-cloud-drive
+curl -s http://127.0.0.1:8770/health   # 应返回 ok，页面版本号确认已更新
+```
