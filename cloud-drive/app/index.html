@@ -789,7 +789,7 @@ async function makeShare(id){const days=await uiPrompt("直链有效天数（留
  const url=location.origin+d.url;
  try{await navigator.clipboard.writeText(url)}catch(e){}
  $("dlgBody").innerHTML=`<h3>直链已生成</h3><p style="word-break:break-all">${esc(url)}</p>
-  <img src="/api/qr?text=${encodeURIComponent(url)}" style="width:220px;height:220px;background:#fff;padding:8px;border-radius:12px">
+  <img src="/api/qr?text=${encodeURIComponent(url)}" style="display:block;margin:0 auto;width:220px;height:220px;background:#fff;padding:8px;border-radius:12px">
   <p class="muted">扫码下载 · /d/ 下载、/s/ 预览播放 · 已尝试复制链接</p>`;
   $("dlg").showModal()}catch(e){uiAlert(e.message)}}
 async function showShares(){try{const d=await api("/api/shares");
