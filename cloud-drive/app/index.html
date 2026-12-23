@@ -761,10 +761,13 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
   <button style="flex:1;padding:10px 4px" onclick="imgRot()">旋转</button>
   <button style="flex:1;padding:10px 4px" onclick="prevNext('${id}',1)">下一张</button></p>
   <img id="pvImg" src="/api/preview/${id}" style="max-width:100%;transition:transform .2s"></div>`;
- else if(isVideoFile(it)){b.innerHTML=`<video id="pvVideo" controls autoplay src="/api/preview/${id}" crossorigin="use-credentials" onerror="this.outerHTML='<p>浏览器无法解码此视频，可下载后播放。</p>'"><track kind="subtitles" src="/api/subtitle/${id}" srclang="zh" label="字幕" default></video>
+ else if(isVideoFile(it)){b.innerHTML=`<div style="position:relative"><video id="pvVideo" controls autoplay src="/api/preview/${id}" crossorigin="use-credentials" onerror="this.outerHTML='<p>浏览器无法解码此视频，可下载后播放。</p>'"><track kind="subtitles" src="/api/subtitle/${id}" srclang="zh" label="字幕" default></video>
+  <button id="pvPlayBtn" onclick="togglePlay()" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;font-size:26px;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.7);display:none">▶</button></div>
   <p style="display:flex;gap:8px;justify-content:center;margin:10px 0 0">${[0.5,1,1.25,1.5,2].map(r=>`<button style="flex:1;padding:8px 4px" onclick="setRate(${r})">${r}×</button>`).join("")}
   <button class="primary" style="flex:1.4;padding:8px 4px" onclick="videoFull()">全屏</button></p>`;
-  const v=b.querySelector("#pvVideo");const saved=parseFloat(localStorage.getItem("resume_"+id)||0);
+  const v=b.querySelector("#pvVideo");
+  v.addEventListener("play",syncPlayBtn);v.addEventListener("pause",syncPlayBtn);
+  v.addEventListener("click",()=>togglePlay());const saved=parseFloat(localStorage.getItem("resume_"+id)||0);
   v.addEventListener("loadedmetadata",()=>{if(saved>5&&saved<v.duration-5){v.currentTime=saved;showToast("已续播到 "+Math.floor(saved/60)+":"+String(Math.floor(saved%60)).padStart(2,"0"))}});
   v.addEventListener("timeupdate",()=>{if(v.currentTime>3)localStorage.setItem("resume_"+id,v.currentTime)});
   v.addEventListener("ended",()=>localStorage.removeItem("resume_"+id))}
@@ -880,6 +883,10 @@ async function unzipFile(id){if(!await uiConfirm("在线解压到同目录新文
   showToast("✅ 已解压 "+d.files+" 个文件到「"+d.folder+"」");load();loadOverview()}catch(e){uiAlert("解压失败："+e.message)}}
 function stopPreviewMedia(){document.querySelectorAll("#dlgBody video,#dlgBody audio").forEach(v=>{try{v.pause();v.removeAttribute("src");v.load()}catch(e){}})}
 {const d=$("dlg");if(d)d.addEventListener("close",stopPreviewMedia)}
+function togglePlay(){const v=document.getElementById("pvVideo");if(!v)return;
+ if(v.paused)v.play();else v.pause()}
+function syncPlayBtn(){const v=document.getElementById("pvVideo"),b=document.getElementById("pvPlayBtn");
+ if(v&&b){b.style.display=v.paused?"block":"none";b.textContent="▶"}}
 function videoFull(){const v=document.getElementById("pvVideo");if(!v)return;
  if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});
  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
