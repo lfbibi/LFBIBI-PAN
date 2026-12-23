@@ -849,6 +849,8 @@ async function contentSearch(){const v=($("globalQ").value||$("q").value||"").tr
 async function unzipFile(id){if(!await uiConfirm("在线解压到同目录新文件夹？"))return;
  try{showToast("解压中…");const d=await api("/api/unzip",{method:"POST",body:{id}});
   showToast("✅ 已解压 "+d.files+" 个文件到「"+d.folder+"」");load();loadOverview()}catch(e){uiAlert("解压失败："+e.message)}}
+function stopPreviewMedia(){document.querySelectorAll("#dlgBody video,#dlgBody audio").forEach(v=>{try{v.pause();v.removeAttribute("src");v.load()}catch(e){}})}
+{const d=$("dlg");if(d)d.addEventListener("close",stopPreviewMedia)}
 function videoFull(){const v=document.getElementById("pvVideo");if(!v)return;
  if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});
  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
