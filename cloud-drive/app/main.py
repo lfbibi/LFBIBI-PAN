@@ -1452,3 +1452,27 @@ def subtitle(req:Request,nid:str):
         text="WEBVTT\n\n"+re.sub(r"(\d{2}:\d{2}:\d{2}),(\d{3})",r"\1.\2",text)
     from fastapi.responses import Response
     return Response(text,media_type="text/vtt; charset=utf-8")
+
+@app.get("/api/pdf/{nid}/info")
+def pdf_info(req:Request,nid:str):
+    require_auth(req)
+    with closing(db()) as c: row=get_node(c,nid,trashed=0)
+    import fitz
+    try:
+        doc=fitz.open(file_path_for(row)); pages=doc.page_count; doc.close()
+    except Exception as e: raise HTTPException(400,f"PDF 打开失败：{e}")
+    return {"pages":pages}
+
+@app.get("/api/pdf/{nid}/page/{page}")
+def pdf_page(req:Request,nid:str,page:int):
+    require_auth(req)
+    with closing(db()) as c: row=get_node(c,nid,trashed=0)
+    import fitz
+    try:
+        doc=fitz.open(file_path_for(row))
+        if page<0 or page>=doc.page_count: raise HTTPException(404,"页码超出范围")
+        pix=doc[page].get_pixmap(dpi=150); data=pix.tobytes("png"); doc.close()
+    except HTTPException: raise
+    except Exception as e: raise HTTPException(400,f"PDF 渲染失败：{e}")
+    from fastapi.responses import Response
+    return Response(data,media_type="image/png",headers={"Cache-Control":"private, max-age=3600"})

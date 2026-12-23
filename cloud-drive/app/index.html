@@ -508,14 +508,24 @@ async function loadOverview(){try{const s=await api("/api/stats");
   <div>总容量 ${fmt(s.total)} · 剩余 ${fmt(s.free)}</div>`}
  }catch(e){$("overview").textContent="总览加载失败："+e.message}}
 /* ---------- file area ---------- */
-function icon(it){if(it.is_dir)return"📁";const m=it.mime||"",n=it.name.toLowerCase();
- if(m.startsWith("image/"))return"🖼️";if(m.startsWith("video/"))return"🎬";if(m.startsWith("audio/"))return"🎵";
- if(m==="application/pdf"||n.endsWith(".pdf"))return"📕";
- if(/\.(doc|docx)$/.test(n))return"📘";if(/\.(xls|xlsx|csv)$/.test(n))return"📗";
- if(/\.(ppt|pptx)$/.test(n))return"📙";if(/\.(zip|rar|7z|tar|gz)$/.test(n))return"🗜️";
- if(/\.(py|js|ts|java|c|cpp|go|rs|html|css|json|sh)$/.test(n))return"💻";
- if(/\.(apk)$/.test(n))return"🤖";if(/\.(iso|img)$/.test(n))return"💿";
- if(m.startsWith("text/"))return"📄";return"📦"}
+function svgIcon(path,color){return `<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-.12em" fill="${color}"><path d="${path}"/></svg>`}
+function badgeIcon(label,color){return `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.15em;padding:0 .18em;border-radius:.28em;background:${color};color:#fff;font-size:.42em;font-weight:800;letter-spacing:.02em;vertical-align:middle">${label}</span>`}
+function icon(it){const m=it.mime||"",n=it.name.toLowerCase(),ext=(n.split(".").pop()||"").toUpperCase();
+ if(it.is_dir)return svgIcon("M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z","#f4b400");
+ if(m.startsWith("image/"))return svgIcon("M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z","#34a853");
+ if(m.startsWith("video/"))return svgIcon("M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z","#ea4335");
+ if(m.startsWith("audio/"))return svgIcon("M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z","#9334e6");
+ if(ext==="PDF")return badgeIcon("PDF","#d93025");
+ if(/^(DOC|DOCX)$/.test(ext))return badgeIcon("W","#185abd");
+ if(/^(XLS|XLSX|XLSM|CSV)$/.test(ext))return badgeIcon("X","#107c41");
+ if(/^(PPT|PPTX)$/.test(ext))return badgeIcon("P","#c43e1c");
+ if(/^(ZIP|RAR|7Z|TAR|GZ|TGZ)$/.test(ext))return svgIcon("M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-9 12H9v-2h2v2zm0-3H9V8h2v7z","#f29900");
+ const code={PY:"#3776ab",JS:"#d9a400",TS:"#3178c6",JAVA:"#e76f00",C:"#5c6bc0",CPP:"#00599c",GO:"#00add8",RS:"#b7410e",HTML:"#e34f26",CSS:"#1572b6",JSON:"#5f6368",SH:"#4caf50",PHP:"#777bb4",SQL:"#00758f"};
+ if(code[ext])return badgeIcon(ext==="CPP"?"C++":ext,code[ext]);
+ if(ext==="APK")return svgIcon("M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.88 3.24a11.6 11.6 0 0 0-8.6 0L6.42 5.92a.38.38 0 1 0-.66.38L7.6 9.48A10.81 10.81 0 0 0 1 18h22a10.81 10.81 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25z","#3ddc84");
+ if(/^(ISO|IMG|DMG)$/.test(ext))return svgIcon("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 13a3 3 0 1 1 0-6 3 3 0 0 1 0 6z","#80868b");
+ if(/^(TXT|MD|LOG|INI|YAML|YML|TOML|XML|SRT|VTT)$/.test(ext)||m.startsWith("text/"))return svgIcon("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z","#4285f4");
+ return svgIcon("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z","#9aa0a6")}
 function thumb(it){const m=it.mime||"";
  if(m.startsWith("image/"))return `<img loading="lazy" src="/api/thumb/${it.id}" alt="">`;
  if(m.startsWith("video/"))return `<video preload="metadata" muted src="/api/preview/${it.id}#t=0.5"></video>`;
@@ -740,7 +750,13 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
   v.addEventListener("timeupdate",()=>{if(v.currentTime>3)localStorage.setItem("resume_"+id,v.currentTime)});
   v.addEventListener("ended",()=>localStorage.removeItem("resume_"+id))}
  else if(isAudioFile(it))b.innerHTML=`<audio controls autoplay src="/api/preview/${id}" onerror="this.outerHTML='<p>浏览器无法解码此音频，可下载后播放。</p>'"></audio>`;
- else if(mime==="application/pdf")b.innerHTML=`<iframe src="/api/preview/${id}"></iframe>`;
+ else if(mime==="application/pdf"||it.name.toLowerCase().endsWith(".pdf")){pdfPage=0;
+  b.innerHTML=`<p style="display:flex;gap:8px;align-items:center;margin:0 0 10px">
+   <button style="flex:1;padding:10px 4px" onclick="pdfGo('${id}',-1)">上一页</button>
+   <span id="pdfInfo" class="muted">加载中…</span>
+   <button style="flex:1;padding:10px 4px" onclick="pdfGo('${id}',1)">下一页</button></p>
+   <img id="pdfImg" src="/api/pdf/${id}/page/0" style="width:100%;background:#fff;border-radius:8px">`;
+  api("/api/pdf/"+id+"/info").then(d=>{pdfPages=d.pages;pdfShow(id)}).catch(e=>{$("pdfInfo").textContent="PDF 打开失败"}) }
  else if(/\.(docx|xlsx|xlsm|pptx)$/i.test(it.name))b.innerHTML=`<iframe src="/api/office/${id}" style="width:100%;height:70vh;border:0;background:#fff;border-radius:10px"></iframe>`;
  else if(isTextFile(it)){const t=await (await fetch("/api/preview/"+id)).text();
   let show=t;if(it&&it.name.toLowerCase().endsWith(".json")){try{show=JSON.stringify(JSON.parse(t),null,2)}catch(e){}}
@@ -833,6 +849,10 @@ async function unzipFile(id){if(!await uiConfirm("在线解压到同目录新文
  try{showToast("解压中…");const d=await api("/api/unzip",{method:"POST",body:{id}});
   showToast("✅ 已解压 "+d.files+" 个文件到「"+d.folder+"」");load();loadOverview()}catch(e){uiAlert("解压失败："+e.message)}}
 function setRate(r){const v=document.getElementById("pvVideo");if(v){v.playbackRate=r;showToast(r+"× 倍速")}}
+let pdfPage=0,pdfPages=1;
+function pdfShow(id){const el=$("pdfInfo");if(el)el.textContent=(pdfPage+1)+" / "+pdfPages+" 页";
+ const img=$("pdfImg");if(img)img.src="/api/pdf/"+id+"/page/"+pdfPage}
+function pdfGo(id,d){pdfPage=Math.min(Math.max(0,pdfPage+d),pdfPages-1);pdfShow(id)}
 function globalSearch(){const v=$("globalQ").value.trim();
  if(v){let h=JSON.parse(localStorage.getItem("searchHistory")||"[]");
   h=[v,...h.filter(x=>x!==v)].slice(0,10);localStorage.setItem("searchHistory",JSON.stringify(h))}
