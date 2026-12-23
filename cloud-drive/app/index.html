@@ -1,0 +1,1147 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#d4af37"><title>灵风AI云盘</title>
+<style>
+:root{--bg:#0a0a0c;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.08);
+--gold:#d4af37;--gold2:#f0d98c;--text:#ece7da;--muted:#9a958a;--border:rgba(212,175,55,.22);
+--danger:#e5534b;--ok:#3fb68b;--radius:16px}
+[data-theme=light]{--bg:#f5f1e6;--panel:rgba(255,255,255,.65);--panel2:rgba(255,255,255,.9);
+--text:#2a2517;--muted:#7a7260;--border:rgba(160,128,40,.35)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);
+background:radial-gradient(1100px 500px at 85% -10%,rgba(212,175,55,.16),transparent 60%),
+radial-gradient(900px 500px at -10% 110%,rgba(212,175,55,.10),transparent 60%),var(--bg);min-height:100vh}
+header{position:sticky;top:0;z-index:30;display:flex;gap:10px;align-items:center;padding:14px 20px;flex-wrap:wrap;
+background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:1px solid var(--border)}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:.5px}
+header h1 b{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+button,input,select{font:inherit;padding:8px 14px;border:1px solid var(--border);border-radius:10px;
+background:var(--panel);color:var(--text)}
+button{cursor:pointer;transition:.15s}button:hover{border-color:var(--gold);color:var(--gold2)}
+button.primary{background:linear-gradient(135deg,#b8912a,var(--gold) 55%,var(--gold2));color:#1a1503;border:0;font-weight:700}
+button.primary:hover{filter:brightness(1.08);color:#1a1503}
+button.danger{color:var(--danger)}button.danger:hover{border-color:var(--danger);color:var(--danger)}
+main{max-width:1280px;margin:0 auto;padding:20px}
+.glass{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+box-shadow:0 8px 32px rgba(0,0,0,.25)}
+/* overview */
+#overview{padding:20px;margin-bottom:18px}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.ov-item{background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:14px}
+.ov-item .k{color:var(--muted);font-size:12px;letter-spacing:1px}
+.ov-item .v{font-size:24px;font-weight:700;margin-top:4px;color:var(--gold2)}
+.ov-item .s{color:var(--muted);font-size:12px;margin-top:2px}
+.bar{height:12px;background:rgba(127,127,127,.25);border-radius:6px;overflow:hidden;margin:16px 0 6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#b8912a,var(--gold),var(--gold2));border-radius:6px;transition:width .6s}
+.ov-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;flex-wrap:wrap;gap:8px}
+#recent{margin-top:14px;color:var(--muted);font-size:13px}#recent b{color:var(--text)}
+/* toolbar */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.crumbs{display:flex;align-items:center;gap:2px;margin-right:auto;flex-wrap:wrap}
+.crumbs button{border:0;background:none;padding:6px 8px;font-weight:600}
+.crumbs button.dragover{outline:1px dashed var(--gold);border-radius:8px}
+.seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button.on{background:linear-gradient(135deg,#b8912a,var(--gold));color:#1a1503;font-weight:700}
+#drop{border:1.5px dashed var(--border);border-radius:var(--radius);padding:26px;text-align:center;
+color:var(--muted);margin-bottom:16px;background:var(--panel)}
+#drop.over{border-color:var(--gold);color:var(--gold2);background:rgba(212,175,55,.08)}
+/* file area */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{padding:16px;position:relative;word-break:break-all;transition:.15s;cursor:default}
+.card:hover{transform:translateY(-2px);border-color:var(--gold)}
+.card.selected{outline:2px solid var(--gold)}
+.card.dragover{outline:2px dashed var(--gold);background:rgba(212,175,55,.10)}
+.card .thumb{height:110px;border-radius:12px;background:var(--panel2);display:flex;align-items:center;
+justify-content:center;font-size:52px;overflow:hidden;margin-bottom:12px}
+.card .thumb img,.card .thumb video{width:100%;height:100%;object-fit:cover}
+.card .name{font-weight:650;font-size:15px;line-height:1.35;min-height:40px}
+.card .meta{color:var(--muted);font-size:12px;margin-top:4px}
+.card .ops{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.card .ops button{padding:4px 10px;font-size:12px;border-radius:8px}
+.card .sel{position:absolute;top:10px;left:10px;width:20px;height:20px;accent-color:var(--gold);z-index:2}
+.list{display:flex;flex-direction:column;gap:8px}
+.list .card{display:flex;align-items:center;gap:14px;padding:10px 16px}
+.list .card:hover{transform:none}
+.list .thumb{width:52px;height:52px;font-size:28px;margin:0;flex:none}
+.list .name{min-height:0;flex:1}.list .meta{margin:0;min-width:170px}
+.list .ops{margin:0}.list .sel{position:static}
+#batchbar{display:none;gap:8px;align-items:center;padding:10px 16px;margin-bottom:14px}
+#batchbar.show{display:flex}
+/* context menu */
+#ctx{position:fixed;z-index:60;min-width:180px;padding:6px;display:none}
+#ctx button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px}
+#ctx button:hover{background:rgba(212,175,55,.14)}
+/* transfer center */
+#transfer{position:fixed;right:18px;bottom:18px;width:min(430px,calc(100vw - 36px));z-index:50;
+max-height:70vh;display:none;flex-direction:column;overflow:hidden}
+#transfer.show{display:flex}
+#transfer .head{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
+#transfer .head b{flex:1}
+#tasks{overflow:auto;padding:10px 14px}
+.task{padding:10px 0;border-bottom:1px solid var(--border)}
+.task:last-child{border:0}
+.task .tname{font-weight:600;word-break:break-all}
+.task .tmeta{color:var(--muted);font-size:12px;margin:4px 0}
+.task .bar{margin:6px 0}
+.task .tops{display:flex;gap:6px}.task .tops button{padding:3px 10px;font-size:12px}
+.st-ok{color:var(--ok)}.st-err{color:var(--danger)}.st-run{color:var(--gold2)}
+/* login & dialog */
+#login{max-width:380px;margin:11vh auto;padding:34px}
+#login h2{margin-top:0}#login input{width:100%;margin:6px 0 14px}
+.err{color:var(--danger);min-height:20px}
+dialog{border:1px solid var(--border);border-radius:18px;background:var(--bg);color:var(--text);
+max-width:94vw;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+dialog img,dialog video{max-width:88vw;max-height:76vh;border-radius:12px}
+dialog iframe{width:88vw;height:76vh;border:0;border-radius:12px}
+pre{white-space:pre-wrap;max-width:88vw;max-height:70vh;overflow:auto}
+.muted{color:var(--muted)}
+@media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}.list .meta{display:none}}
+
+.layout{display:grid;grid-template-columns:228px 1fr;min-height:calc(100vh - 65px)}
+aside{padding:18px 14px;border-right:1px solid var(--border);position:sticky;top:65px;height:calc(100vh - 65px);overflow:auto}
+aside .nav{display:flex;flex-direction:column;gap:6px}
+aside .nav button{text-align:left;border:0;background:none;padding:11px 14px;border-radius:12px;font-size:15px}
+aside .nav button.on{background:linear-gradient(135deg,rgba(184,145,42,.35),rgba(212,175,55,.18));color:var(--gold2);font-weight:700;border:1px solid var(--border)}
+aside .sidefoot{margin-top:22px;color:var(--muted);font-size:12px;line-height:1.7}
+main{max-width:none;width:100%}
+.ov-grid{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.ov-grid{grid-template-columns:repeat(2,1fr)}
+ .layout{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0}
+ aside .nav{flex-direction:row;flex-wrap:wrap}}
+.typebar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0;background:rgba(127,127,127,.2)}
+.typebar i{display:block;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.trend{display:flex;align-items:flex-end;gap:10px;height:90px;margin-top:10px}
+.trend .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted);font-size:11px}
+.trend .col i{display:block;width:70%;min-height:3px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--gold2),#b8912a)}
+.warnbox{margin-top:14px;padding:12px 16px;border-radius:12px;border:1px solid var(--danger);color:var(--danger);background:rgba(229,83,75,.08)}
+.card .fav{position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;padding:2px;z-index:2;color:var(--muted)}
+.card .fav.on{color:var(--gold)}
+.card:hover{box-shadow:0 10px 36px rgba(212,175,55,.18)}
+.card.selected{outline:2px solid var(--gold);box-shadow:0 0 0 4px rgba(212,175,55,.18),0 10px 36px rgba(212,175,55,.22)}
+
+.navgroup{color:var(--muted);font-size:11px;letter-spacing:2px;margin:16px 8px 6px}
+aside.collapsed{width:64px}aside.collapsed .nav button{font-size:0}aside.collapsed #sidebarToggle{font-size:20px;text-align:center}aside.collapsed .navgroup{display:none}
+.layout{transition:.2s}.layout.narrow{grid-template-columns:64px 1fr}
+#detailPanel{position:fixed;top:0;right:0;height:100vh;width:min(380px,92vw);z-index:55;padding:22px;overflow:auto;
+transform:translateX(105%);transition:transform .25s;background:color-mix(in srgb,var(--bg) 97%,transparent);border-left:1px solid var(--border)}
+#detailPanel.show{transform:none}
+.skel{height:190px;border-radius:16px;background:linear-gradient(100deg,var(--panel) 40%,var(--panel2) 50%,var(--panel) 60%);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.emptybox{text-align:center;padding:56px 20px;color:var(--muted)}
+.panel{padding:22px;margin-bottom:18px}.panel h3{margin-top:0;color:var(--gold2)}
+.chatlog{display:flex;flex-direction:column;gap:12px;margin:14px 0;max-height:52vh;overflow:auto}
+.msg{padding:12px 16px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.6}
+.msg.me{align-self:flex-end;background:rgba(212,175,55,.16);border:1px solid var(--border)}
+.msg.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--border)}
+.src{font-size:12px;color:var(--muted);margin-top:8px}
+.bell{position:relative}.bell .dot{position:absolute;top:2px;right:2px;background:var(--danger);color:#fff;
+border-radius:50%;font-size:10px;padding:1px 5px}
+#hamburger{display:none}
+@media(max-width:900px){#hamburger{display:inline-block}
+ aside{position:fixed;left:0;top:0;height:100vh;width:250px;z-index:70;transform:translateX(-105%);transition:.25s;
+ background:color-mix(in srgb,var(--bg) 97%,transparent)}
+ aside.open{transform:none}.layout{grid-template-columns:1fr}}
+
+main{display:flex;flex-direction:column;min-height:calc(100vh - 65px)}
+footer.copyright{margin-top:auto;padding:26px 16px 20px;text-align:center;
+color:color-mix(in srgb,var(--gold) 55%,var(--muted));font-size:13px;letter-spacing:1px;
+border-top:1px solid var(--border)}
+#loginWrap{display:flex;flex-direction:column;min-height:100vh}
+#loginWrap footer.copyright{border-top:0}
+
+html{background:var(--bg)}
+body{background:var(--bg)}
+.glass,button,input,select,header,aside,#detailPanel{backdrop-filter:none;-webkit-backdrop-filter:none}
+.card{transform:translateZ(0)}
+
+[hidden]{display:none!important}
+
+/* ===== V3.2 mobile ===== */
+#bottomNav{display:none}
+#drawerMask{display:none}
+@media(max-width:900px){
+ header{height:60px;padding:0 12px;flex-wrap:nowrap;gap:8px}
+ header h1{font-size:17px;white-space:nowrap;flex:none;margin:0}
+ header h1 b{white-space:nowrap}
+ #globalQ{display:none}
+ #globalQ.show{display:block;position:absolute;top:62px;left:12px;right:12px;z-index:60}
+ #mSearchBtn{display:inline-block!important}
+ main{padding:12px 12px 84px}
+ .ov-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}
+ .ov-item{padding:12px}.ov-item .v{font-size:19px;white-space:nowrap}
+ .ov-item .s{font-size:11px}
+ .trend{gap:4px}.legend{flex-wrap:wrap}
+ .toolbar{gap:6px}.toolbar button,.toolbar select{padding:7px 10px;font-size:13px}
+ #drop{display:none}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+ .list .card{padding:10px 12px;gap:10px}
+ .list .thumb{width:42px;height:42px;font-size:24px}
+ .list .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .list .meta{display:block;min-width:0;font-size:11px}
+ .list .ops{display:none}
+ .card .ops button{padding:5px 8px;font-size:12px}
+ aside{width:min(78vw,290px);z-index:80}
+ #drawerMask{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;opacity:0;pointer-events:none;transition:.25s}
+ #drawerMask.show{opacity:1;pointer-events:auto}
+ #bottomNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:65;
+  background:var(--panel);border-top:1px solid var(--border);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:4px}
+ #bottomNav button{flex:1;background:none;border:none;color:var(--muted);font-size:12px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0}
+ #bottomNav button .ic{font-size:20px}
+ #bottomNav button.on{color:var(--gold)}
+ #bottomNav button.up{color:var(--gold)}
+ #transfer{left:8px;right:8px;width:auto;bottom:76px}
+ #detailPanel{width:min(92vw,380px)}
+ dialog{width:min(94vw,560px)}
+}
+#uploadSheet{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;width:100%;max-width:none;
+ border-radius:18px 18px 0 0;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:18px}
+#uploadSheet button{display:block;width:100%;text-align:left;padding:14px;font-size:16px;margin:6px 0}
+#userMenu.show{display:block!important}
+
+/* ===== V3.3 mobile fix ===== */
+button{white-space:nowrap}
+#ovDetails{display:block}
+@media(max-width:900px){
+ .ov-extra{display:none}
+ body.ovd .ov-extra{display:block}
+ #ovDetails{display:none}
+ #ovDetails.show{display:block}
+ header{justify-content:space-between}
+ header h1{position:absolute;left:50%;transform:translateX(-50%);font-size:16px}
+ header button{flex-shrink:0;min-width:0;padding:7px 9px}
+ .toolbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+ .toolbar>*{flex-shrink:0}
+ .ov-item{padding:10px 12px}
+ .ov-item .v{font-size:clamp(15px,4.6vw,20px)}
+ .ov-item .k,.ov-item .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #ovDetails{display:none}
+ #ovDetails.show{display:block}
+ .card .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #batchbar{flex-wrap:nowrap;overflow-x:auto}
+ #batchbar>*{flex-shrink:0}
+}
+
+/* ===== V3.3 Mobile unified layout (final layer) ===== */
+html,body{overflow-x:hidden;max-width:100%}
+@media(max-width:900px){
+ /* header: two rows, normal flow, no absolute brand */
+ header{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 12px;row-gap:8px;position:sticky}
+ header h1{position:static;transform:none;flex:1;text-align:center;font-size:17px;min-width:0}
+ #hamburger{order:1;flex:none}
+ header h1{order:2}
+ header .bell,header>button,header>span{order:3;flex:none}
+ #mSearchBtn{display:none!important}
+ #globalQ{display:block!important;order:4;flex:1 1 100%;min-width:0!important;width:100%;position:static}
+ /* stats: 2 equal cols, default 4 cards */
+ .ov-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+ .ov-item{min-width:0}
+ .ov-item:nth-child(n+5){display:none}
+ body.ovd .ov-item:nth-child(n+5){display:block}
+ .ov-extra{display:none}
+ body.ovd .ov-extra{display:block}
+ @media(max-width:340px){.ov-grid{grid-template-columns:minmax(0,1fr)!important}}
+ /* toolbar: wrap rows, no horizontal scroll */
+ .toolbar{flex-wrap:wrap;overflow:visible}
+ .toolbar>*{flex-shrink:1;min-width:0}
+ .toolbar input[type=text],.toolbar #q{flex:1 1 100%}
+ .toolbar select{max-width:46vw}
+ /* file grid: 2 cols */
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{min-width:0;padding:12px}
+ .card .thumb{height:84px}
+ .card .name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+ .list .card{display:flex}
+ .list .name{white-space:nowrap;display:block;min-height:0;flex:1;min-width:0}
+ @media(max-width:350px){.grid{grid-template-columns:minmax(0,1fr)}}
+ /* drawer 80% max 320 */
+ aside{width:min(80vw,320px)}
+ /* bottom nav safe */
+ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ #batchbar{flex-wrap:wrap;overflow:visible}
+ .trend,.typebar,.legend{max-width:100%}
+ img,video{max-width:100%}
+}
+
+/* ===== V3.3.1 bottom nav fix ===== */
+:root{--mobile-nav-height:68px}
+@media(max-width:900px){
+ main{padding-bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 24px)}
+ #bottomNav{min-height:var(--mobile-nav-height);box-sizing:content-box;
+  padding:6px 8px env(safe-area-inset-bottom,0px);
+  background:rgba(10,10,12,.92);backdrop-filter:blur(10px);
+  border-top:1px solid rgba(212,175,55,.45);z-index:1000}
+ #bottomNav button{min-height:52px;white-space:nowrap;color:#cfcfcf}
+ #bottomNav button.on,#bottomNav button.up{color:var(--gold)}
+ #transfer{bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px) + 12px);z-index:1001}
+ #batchbar{margin-bottom:12px}
+ .toolbar .seg{flex:1 1 100%;display:flex}
+ .toolbar .seg button{flex:1}
+ .toolbar .primary,.toolbar>button{flex:1 1 auto;min-height:40px}
+ dialog{margin-bottom:calc(var(--mobile-nav-height) + env(safe-area-inset-bottom,0px))}
+}
+
+/* ===== V3.4 floating bottom nav ===== */
+@media(max-width:900px){
+ #bottomNav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  border-radius:20px;border:1px solid rgba(212,175,55,.4);
+  background:rgba(12,12,14,.94);box-shadow:0 8px 28px rgba(0,0,0,.45);
+  min-height:66px;padding:6px 8px}
+ #bottomNav button .ic{display:flex;align-items:center;justify-content:center}
+ #bottomNav button.up .ic{width:46px;height:46px;border-radius:50%;
+  background:linear-gradient(135deg,#e8c766,#b8912a);color:#141414;margin-top:-18px;
+  box-shadow:0 6px 16px rgba(212,175,55,.35)}
+ main{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px) + 40px)}
+ #transfer{bottom:calc(66px + env(safe-area-inset-bottom,0px) + 26px)}
+}
+
+/* ===== V3.4.1 upload panel ===== */
+#transfer{background:#171717!important;border:1px solid rgba(212,175,55,.5);
+ border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.55);backdrop-filter:none}
+.task{background:#1e1e1e;border:1px solid rgba(212,175,55,.18);border-radius:12px;padding:12px;margin:10px 0}
+.task .bar{height:11px;background:#333;border-radius:6px}
+.task .bar>i{background:linear-gradient(90deg,#b8912a,#e8c766)}
+.task .tname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.st-run{color:var(--gold)}.st-ok{color:#4caf50}.st-err{color:#e5534b}
+#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:1200;
+ background:#171717;border:1px solid rgba(212,175,55,.6);color:var(--text);
+ padding:12px 20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);
+ display:none;max-width:92vw;text-align:center}
+@media(max-width:900px){
+ #transfer{left:10px;right:10px;width:auto;max-height:55vh;overflow:auto}
+ #toast{bottom:calc(66px + env(safe-area-inset-bottom,0px) + 34px)}
+}
+@media(min-width:901px){#toast{bottom:28px}}
+
+/* dialog backdrop click to close */
+dialog::backdrop{background:rgba(0,0,0,.65)}
+
+/* desktop preview sizing */
+@media(min-width:901px){
+ #dlg{width:min(92vw,1080px);max-height:92vh;padding:22px}
+ #dlgBody{text-align:center}
+ #dlgBody img,#dlgBody video{max-width:100%;max-height:70vh;object-fit:contain;margin:auto}
+ #dlgBody iframe{width:100%;height:70vh}
+ #dlgBody textarea{text-align:left}
+ #dlgBody pre{text-align:left;max-height:70vh;overflow:auto}
+ #dlgBody h3{text-align:left}
+}
+
+/* custom modal */
+#uiModal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+ background:rgba(0,0,0,.55);backdrop-filter:blur(4px);padding:20px}
+#uiModal[hidden]{display:none!important}
+.ui-card{width:min(92vw,420px);background:var(--panel,#171717);color:var(--text);
+ border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.55);
+ animation:uiPop .18s ease}
+@keyframes uiPop{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+.ui-card h3{margin:0 0 8px;font-size:17px}
+.ui-card p{margin:0 0 14px;color:var(--muted);line-height:1.6;word-break:break-all}
+.ui-card input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;
+ border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px;outline:none}
+.ui-card input:focus{border-color:#d4af37}
+.ui-btns{display:flex;gap:10px;margin-top:18px}
+.ui-btns button{flex:1;padding:12px;border-radius:12px;font-size:15px;cursor:pointer}
+.ui-ok{background:linear-gradient(135deg,#e8c766,#b8912f);color:#1a1405;border:0;font-weight:600}
+.ui-cancel{background:transparent;color:var(--text);border:1px solid var(--border)}
+
+/* sidebar rail collapse */
+aside{transition:width .25s ease}
+.layout{transition:grid-template-columns .25s ease}
+aside .nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside.collapsed{width:72px;padding-left:8px;padding-right:8px}
+.layout.narrow{grid-template-columns:72px 1fr}
+aside.collapsed .navgroup{display:none}
+aside.collapsed #drawerUser b{font-size:0}
+aside.collapsed #drawerUser b{justify-content:center}aside.collapsed #drawerUser img{margin:auto}
+aside.collapsed #drawerStorage{display:none}
+aside.collapsed .nav button{font-size:0;text-align:center;padding:12px 0}
+aside.collapsed .nav button .ic{font-size:20px}
+aside.collapsed #sidebarToggle{font-size:0}
+aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--gold)}
+#sidebarToggle{margin-top:14px;width:100%}
+</style></head><body>
+<div id="loginWrap"><div id="login" class="glass" hidden><h2>☁️ 灵风AI云盘</h2>
+<label>用户名<input id="u" value="admin" autocomplete="username"></label>
+<label>密码<input id="p" type="password" autocomplete="current-password"></label>
+<div class="err" id="lerr"></div><button class="primary" style="width:100%" onclick="doLogin()">登 录</button></div>
+<footer class="copyright">© <span class="copyYear">2026</span> 灵风AI管理系统</footer></div>
+<div id="app" hidden>
+<header><button id="hamburger" onclick="openDrawer()">☰</button><h1 style="cursor:pointer" title="返回首页" onclick="goHome()">☁️ <b>灵风AI云盘</b> <span style="font-size:12px;color:var(--gold)">V3.5</span></h1><button id="mSearchBtn" style="display:none" onclick="document.getElementById('globalQ').classList.toggle('show');document.getElementById('globalQ').focus()">🔍</button><input id="globalQ" placeholder="🔍 全局搜索文件" style="min-width:180px" onkeydown="if(event.key==='Enter')globalSearch()">
+<button title="深/浅色切换" onclick="toggleTheme()">🌗</button>
+<button class="bell" onclick="showNotifications()">🔔<span class="dot" id="bellDot" hidden></span></button><span style="position:relative"><button title="用户菜单" style="padding:2px;border-radius:50%" onclick="document.getElementById('userMenu').classList.toggle('show')"><img src="/avatar.webp" style="width:32px;height:32px;border-radius:50%;object-fit:cover;display:block"></button>
+<span id="userMenu" class="glass" style="display:none;position:absolute;right:0;top:44px;padding:10px;z-index:80;min-width:150px;border-radius:12px">
+<b>admin</b><br><button style="margin-top:8px" onclick="logout()">退出登录</button></span></span></header>
+<div id="drawerMask" onclick="closeDrawer()"></div>
+<div class="layout">
+<aside id="sidebar"><div id="drawerUser" style="padding:4px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:10px"><b style="display:flex;align-items:center;gap:10px"><img src="/avatar.webp" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">admin</b><div class="muted" id="drawerStorage" style="font-size:12px;margin-top:4px">存储加载中…</div></div><nav class="nav">
+<div class="navgroup">文件管理</div>
+<button data-nav="files" class="on" onclick="setNav('files')"><span class="ic">🗂</span> <span class="lb">全部文件</span></button>
+<button data-nav="favorites" onclick="setNav('favorites')"><span class="ic">⭐</span> <span class="lb">我的收藏</span></button>
+<button data-nav="recent" onclick="setNav('recent')"><span class="ic">🕘</span> <span class="lb">最近访问</span></button>
+<button data-nav="trash" onclick="setNav('trash')"><span class="ic">🗑</span> <span class="lb">回收站</span></button>
+<div class="navgroup">传输管理</div>
+<button onclick="toggleTransfer()">⇅ 传输中心 <span id="tcount"></span></button>
+<div class="navgroup">分享与接口</div>
+<button onclick="showShares()"><span class="ic">🔗</span> <span class="lb">直链管理</span></button>
+<button onclick="makeToken()"><span class="ic">🔑</span> <span class="lb">API 令牌</span></button>
+<div class="navgroup">系统管理</div>
+<button data-nav="logs" onclick="setNav('logs')"><span class="ic">📜</span> <span class="lb">操作日志</span></button>
+<button data-nav="backup" onclick="setNav('backup')"><span class="ic">💾</span> <span class="lb">备份中心</span></button>
+<button data-nav="security" onclick="setNav('security')"><span class="ic">🛡</span> <span class="lb">安全中心</span></button>
+<button data-nav="monitor" onclick="setNav('monitor')"><span class="ic">📊</span> <span class="lb">系统监控</span></button>
+<button data-nav="settings" onclick="setNav('settings')"><span class="ic">⚙️</span> <span class="lb">系统设置</span></button>
+<button id="sidebarToggle" title="收缩/展开导航" onclick="toggleSidebar()">⇤ 收缩导航</button>
+</nav></aside>
+<main>
+<div id="viewPanel"></div><section id="overview" class="glass">总览加载中…</section>
+<div class="toolbar">
+<span class="crumbs" id="crumbs"></span>
+<input id="q" placeholder="🔍 搜索文件名" oninput="load()">
+<select id="kind" onchange="load()"><option value="">全部类型</option><option value="folder">文件夹</option>
+<option value="image">图片</option><option value="video">视频</option><option value="audio">音频</option>
+<option value="pdf">PDF</option><option value="text">文本</option><option value="doc">文档</option><option value="archive">压缩包</option><option value="program">程序</option></select>
+<select id="sort" onchange="load()"><option value="name">按名称</option><option value="size">按大小</option>
+<option value="modified">按修改时间</option><option value="created">按创建时间</option><option value="type">按类型</option></select>
+<select id="order" onchange="load()"><option value="asc">升序</option><option value="desc">降序</option></select>
+<span class="seg"><button id="vGrid" class="on" onclick="setView('grid')">▦ 网格</button><button id="vBig" onclick="setView('big')">▩ 大图标</button><button id="vList" onclick="setView('list')">☰ 列表</button></span>
+<button class="primary" onclick="openUpload()">⬆ 上传文件</button>
+<input type="file" id="picker" multiple hidden onchange="queueFiles(this.files);this.value=''">
+<input type="file" id="folderPicker" webkitdirectory multiple hidden onchange="queueFolder(this.files);this.value=''">
+<button onclick="mkdir()">📁 新建文件夹</button>
+<button onclick="offlineDl()">⬇ 离线下载</button>
+
+<button id="purgeAll" class="danger" hidden onclick="purgeAll()">清空回收站</button>
+</div>
+<div id="batchbar" class="glass"><b id="batchInfo"></b>
+<button onclick="selectAll()">全选</button><button onclick="invertSel()">反选</button><button onclick="batchDownload()">批量下载</button><button onclick="batchCopy()">批量复制到根目录</button><button onclick="batchTrash()">批量删除</button>
+<button onclick="batchMove()">批量移动到根目录</button><button onclick="batchFav()">批量收藏</button><button onclick="batchPack()">打包下载 ZIP</button>
+<button onclick="clearSel()">取消选择</button></div>
+<div id="drop">把文件拖到这里上传到当前文件夹（多文件 · 分片断点续传，目标锁定）· 文件卡片可拖到文件夹上移动 · 右键卡片有更多操作</div>
+<div class="grid" id="grid"></div>
+<div style="text-align:center;margin:14px"><button id="loadMore" hidden onclick="loadMore()">加载更多</button></div>
+<div class="emptybox glass" id="empty" hidden>📭<br>这里是空的<br><span class="muted">拖拽文件到上方区域即可上传</span></div>
+<footer class="copyright">© <span class="copyYear">2026</span> 灵风AI管理系统</footer></main></div></div>
+
+<nav id="bottomNav">
+<button data-bn="home" class="on" onclick="bnHome()"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>首页</button>
+<button data-bn="files" onclick="bnGo('files')"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>文件</button>
+<button class="up" onclick="openUploadSheet()"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>上传</button>
+<button onclick="toggleTransfer()"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg></span>传输</button>
+<button onclick="openDrawer()"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>我的</button>
+</nav>
+<dialog id="uploadSheet"><b>上传到当前文件夹</b>
+<button onclick="sheetPick('')">📄 上传文件</button>
+<button onclick="sheetPick('image/*')">🖼️ 上传图片</button>
+<button onclick="sheetPick('video/*')">🎬 上传视频</button>
+<button onclick="document.getElementById('uploadSheet').close();mkdir()">📁 新建文件夹</button>
+<button onclick="document.getElementById('uploadSheet').close()">取消</button></dialog>
+<div id="toast"></div>
+<div id="transfer" class="glass">
+<div class="head"><b>⇅ 传输中心</b><button onclick="clearDone()">清理已完成</button>
+<button onclick="toggleTransfer()">✕</button></div>
+<div id="tasks"><p class="muted">暂无传输任务。上传或下载文件后会显示在这里。</p></div></div>
+<div id="ctx" class="glass"></div><div id="detailPanel"></div>
+<dialog id="dlg"><div id="dlgBody"></div><p style="display:flex;gap:10px;margin:16px 0 4px"><button id="dlgSave" class="primary" hidden style="flex:1;padding:10px 8px;border-radius:999px">保存</button><button id="dlgCopy" hidden style="flex:1;padding:10px 8px;border-radius:999px" onclick="copyText()">复制</button><button style="flex:1;padding:10px 8px;border-radius:999px" onclick="document.getElementById('dlg').close()">关闭</button></p></dialog>
+
+<script>
+let csrf="",parentId="",pathStack=[{id:"",name:"根目录"}],inTrash=false,view=localStorage.getItem("view")||(window.innerWidth<=900?"list":"grid");
+let items=[],selected=new Set(),navView="files",totalItems=0;
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.copyYear').forEach(e=>e.textContent=new Date().getFullYear());
+document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark";
+function toggleTheme(){const t=document.documentElement.dataset.theme==="dark"?"light":"dark";
+ document.documentElement.dataset.theme=t;localStorage.setItem("theme",t)}
+async function api(url,opts={}){opts.headers={...(opts.headers||{}),"X-CSRF-Token":csrf};
+ if(opts.body&&typeof opts.body==="object"&&!(opts.body instanceof ArrayBuffer)){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(opts.body)}
+ const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));
+ if(r.status===401&&!url.includes("login"))showLogin();
+ if(!r.ok)throw new Error(d.detail||("HTTP "+r.status));return d}
+function showLogin(){$("app").hidden=true;$("loginWrap").hidden=false;$("login").hidden=false}
+async function doLogin(){try{const d=await api("/api/login",{method:"POST",body:{username:$("u").value,password:$("p").value}});
+ csrf=d.csrf;$("loginWrap").hidden=true;$("login").hidden=true;$("app").hidden=false;setView(view);load();loadOverview();recoverTasks()}catch(e){$("lerr").textContent=e.message}}
+async function logout(){await api("/api/logout",{method:"POST",body:{}});location.reload()}
+function fmt(n){if(n<1024)return n+" B";const u=["KB","MB","GB","TB"];let i=-1;do{n/=1024;i++}while(n>=1024&&i<3);return n.toFixed(2)+" "+u[i]}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+/* ---------- overview ---------- */
+async function loadOverview(){try{const s=await api("/api/stats");
+ const typeNames={image:"图片",video:"视频",audio:"音频",document:"文档",other:"其他"};
+ const typeColors={image:"#d4af37",video:"#b8912a",audio:"#8a6d1f",document:"#f0d98c",other:"#6b6250"};
+ const typeTotal=Object.values(s.types).reduce((a,b)=>a+b,0);
+ const maxTrend=Math.max(1,...s.trend7.map(t=>t.bytes));
+ const ovMode=localStorage.getItem("ovMode")||"normal";
+ document.body.classList.toggle("ovd",localStorage.getItem("ovDetails")==="1");
+ if(ovMode==="collapsed"){$("overview").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>云盘总览</b><span><button onclick="setOvMode('normal')">展开</button></span></div>`;return}
+ $("overview").innerHTML=`<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px">
+ <button onclick="setOvMode('${ovMode==="compact"?"normal":"compact"}')">${ovMode==="compact"?"标准模式":"紧凑模式"}</button>
+ <button onclick="setOvMode('collapsed')">折叠总览</button></div>
+ <div class="ov-grid" style="${ovMode==="compact"?"grid-template-columns:repeat(8,1fr)":""}">
+ <div class="ov-item"><div class="k">总容量</div><div class="v">${fmt(s.total)}</div><div class="s">磁盘实际容量</div></div>
+ <div class="ov-item"><div class="k">已用空间</div><div class="v">${fmt(s.used)}</div><div class="s">整个磁盘已用</div></div>
+ <div class="ov-item"><div class="k">剩余空间</div><div class="v">${fmt(s.free)}</div><div class="s">可用</div></div>
+ <div class="ov-item"><div class="k">使用率</div><div class="v">${s.usage_pct}%</div><div class="s">网盘文件 ${fmt(s.drive_bytes)}</div></div>
+ <div class="ov-item"><div class="k">文件数量</div><div class="v">${s.file_count}</div><div class="s">个文件</div></div>
+ <div class="ov-item"><div class="k">文件夹数量</div><div class="v">${s.folder_count}</div><div class="s">个文件夹</div></div>
+ <div class="ov-item ov-extra"><div class="k">回收站占用</div><div class="v">${fmt(s.trash_bytes)}</div><div class="s">${s.trash_count} 项</div></div>
+ <div class="ov-item ov-extra"><div class="k">上传临时空间</div><div class="v">${fmt(s.tmp_bytes)}</div><div class="s">分片暂存，单独统计</div></div></div>
+ <div class="bar"><i style="width:${s.usage_pct}%"></i></div>
+ <div style="text-align:center;margin-top:10px"><button onclick="toggleOvDetails()" id="ovDetailBtn">${localStorage.getItem("ovDetails")==="1"?"收起统计详情 ▲":"展开统计详情 ▼"}</button></div>
+ <div id="ovDetails" class="${localStorage.getItem("ovDetails")==="1"?"show":""}">
+ <div class="ov-foot"><span>磁盘使用率 ${s.usage_pct}%（已用 ${fmt(s.used)} / 总 ${fmt(s.total)}）</span>
+ <span>网盘文件占用 ${fmt(s.drive_bytes)} · 临时 ${fmt(s.tmp_bytes)} · 回收站 ${fmt(s.trash_bytes)}（三者分开，不重复计算）</span></div>
+ ${s.warning?`<div class="warnbox">⚠️ 存储空间预警：${s.warning==="critical"?"剩余空间不足 5GB，请尽快清理！":"磁盘使用率已超过 85%，建议清理。"}</div>`:""}
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-top:18px">
+ <div><b>文件类型占用</b>
+ <div class="typebar">${Object.entries(s.types).map(([k,v])=>`<i style="width:${typeTotal?v/typeTotal*100:0}%;background:${typeColors[k]}" title="${typeNames[k]} ${fmt(v)}"></i>`).join("")||'<i style="width:100%;background:transparent"></i>'}</div>
+ <div class="legend">${Object.entries(typeNames).map(([k,n])=>`<span style="cursor:pointer" title="点击筛选" onclick="filterKind('${k==="document"?"doc":k}')"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${typeColors[k]}"></i> ${n} ${fmt(s.types[k]||0)}</span>`).join("")}</div></div>
+ <div><b>最近 7 天上传容量</b>
+ <div class="trend">${s.trend7.map(t=>`<div class="col"><span>${fmt(t.bytes)}</span><i style="height:${Math.max(3,t.bytes/maxTrend*56)}px"></i><span>${t.date.slice(5)}</span></div>`).join("")}</div></div></div>
+ <div class="ov-foot"><span>最近 30 天上传 ${fmt(s.trend30_bytes||0)}</span><span>最近 90 天上传 ${fmt(s.trend90_bytes||0)}</span></div>
+ <div id="recent"><b>最近上传：</b>${s.recent.length?s.recent.map(r=>`${esc(r.name)}（${fmt(r.size)}）`).join(" · "):"暂无"}</div></div>`;
+ const ds=$("drawerStorage");if(ds){const pct=Math.min(100,s.usage_pct);
+  const col=pct>=90?"#e5484d":pct>=70?"#f5a524":"linear-gradient(90deg,#b8912f,#e8c766)";
+  ds.innerHTML=`<div style="display:flex;justify-content:space-between"><span>已用 ${fmt(s.used)}</span><span>${s.usage_pct}%</span></div>
+  <div style="height:10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--border);overflow:hidden;margin:5px 0">
+  <div style="height:100%;width:${Math.max(pct,1.5)}%;background:${col};border-radius:99px;transition:width .6s"></div></div>
+  <div>总容量 ${fmt(s.total)} · 剩余 ${fmt(s.free)}</div>`}
+ }catch(e){$("overview").textContent="总览加载失败："+e.message}}
+/* ---------- file area ---------- */
+function icon(it){if(it.is_dir)return"📁";const m=it.mime||"",n=it.name.toLowerCase();
+ if(m.startsWith("image/"))return"🖼️";if(m.startsWith("video/"))return"🎬";if(m.startsWith("audio/"))return"🎵";
+ if(m==="application/pdf"||n.endsWith(".pdf"))return"📕";
+ if(/\.(doc|docx)$/.test(n))return"📘";if(/\.(xls|xlsx|csv)$/.test(n))return"📗";
+ if(/\.(ppt|pptx)$/.test(n))return"📙";if(/\.(zip|rar|7z|tar|gz)$/.test(n))return"🗜️";
+ if(/\.(py|js|ts|java|c|cpp|go|rs|html|css|json|sh)$/.test(n))return"💻";
+ if(/\.(apk)$/.test(n))return"🤖";if(/\.(iso|img)$/.test(n))return"💿";
+ if(m.startsWith("text/"))return"📄";return"📦"}
+function thumb(it){const m=it.mime||"";
+ if(m.startsWith("image/"))return `<img loading="lazy" src="/api/thumb/${it.id}" alt="">`;
+ if(m.startsWith("video/"))return `<video preload="metadata" muted src="/api/preview/${it.id}#t=0.5"></video>`;
+ return icon(it)}
+function setView(v){view=v;localStorage.setItem("view",v);
+ $("vGrid").classList.toggle("on",v==="grid");$("vList").classList.toggle("on",v==="list");
+ const vb=$("vBig");if(vb)vb.classList.toggle("on",v==="big");render()}
+function toggleOvDetails(){const d=$("ovDetails");if(!d)return;
+ const show=!d.classList.contains("show");d.classList.toggle("show",show);
+ localStorage.setItem("ovDetails",show?"1":"0");document.body.classList.toggle("ovd",show);
+ $("ovDetailBtn").textContent=show?"收起统计详情 ▲":"展开统计详情 ▼"}
+function setOvMode(m){localStorage.setItem("ovMode",m);loadOverview()}
+function filterKind(k){$("kind").value=["image","video","audio","doc"].includes(k)?k:"";setNav("files");load()}
+async function loadMore(){const qs=new URLSearchParams({parent_id:parentId,q:$("q").value,sort:$("sort").value,order:$("order").value,kind:$("kind").value,trashed:inTrash?1:0,view:(navView==="favorites"||navView==="recent")?navView:"",limit:"200",offset:String(items.length)});
+ try{const d=await api("/api/files?"+qs);items=items.concat(d.items);totalItems=d.total||items.length;
+  $("loadMore").hidden=items.length>=totalItems;
+  $("loadMore").textContent=`加载更多（${items.length}/${totalItems}）`;render()}catch(e){uiAlert(e.message)}}
+async function batchFav(){for(const id of [...selected]){const it=find(id);
+  if(it&&!it.favorite)await api("/api/favorite",{method:"POST",body:{id}}).catch(()=>{})}
+ clearSel();load()}
+async function batchPack(){if(!selected.size)return;
+ try{const r=await fetch("/api/pack",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
+   body:JSON.stringify({ids:[...selected]})});
+  if(!r.ok)throw new Error("打包失败 HTTP "+r.status);
+  const blob=await r.blob();const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="灵风AI云盘打包.zip";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){uiAlert(e.message)}}
+document.addEventListener("keydown",e=>{
+ const tag=(e.target.tagName||"").toLowerCase();
+ if(tag==="input"||tag==="textarea"||tag==="select")return;
+ if(e.ctrlKey&&e.key.toLowerCase()==="a"){e.preventDefault();selectAll()}
+ else if(e.key==="Delete"&&selected.size&&!inTrash)batchTrash();
+ else if(e.key==="F2"&&selected.size===1)rename([...selected][0]);
+ else if(e.ctrlKey&&e.key.toLowerCase()==="f"){e.preventDefault();$("q").focus()}
+ else if(e.key==="Escape"){clearSel();const d=$("dlg");if(d.open)d.close()}});
+function crumbs(){$("crumbs").innerHTML=inTrash?"<b>🗑 回收站</b>":navView==="favorites"?"<b>⭐ 我的收藏</b>":navView==="recent"?"<b>🕘 最近访问</b>":pathStack.map((p,i)=>
+ `<button data-crumb="${i}" onclick="goTo(${i})">${esc(p.name)}</button>${i<pathStack.length-1?"›":""}`).join("");
+ document.querySelectorAll("[data-crumb]").forEach(el=>{
+  el.ondragover=e=>{e.preventDefault();el.classList.add("dragover")};
+  el.ondragleave=()=>el.classList.remove("dragover");
+  el.ondrop=e=>{e.preventDefault();el.classList.remove("dragover");
+   const id=e.dataTransfer.getData("text/plain");if(id)moveTo(id,pathStack[+el.dataset.crumb].id||null)}})}
+function goTo(i){pathStack=pathStack.slice(0,i+1);parentId=pathStack[i].id;clearSel();load()}
+async function load(){crumbs();$("purgeAll").hidden=!inTrash;
+ const qs=new URLSearchParams({parent_id:parentId,q:$("q").value,sort:$("sort").value,order:$("order").value,kind:$("kind").value,trashed:inTrash?1:0,view:(navView==="favorites"||navView==="recent")?navView:""});
+ qs.set("limit","200");qs.set("offset","0");
+ try{const d=await api("/api/files?"+qs);items=d.items;totalItems=d.total||items.length;
+  $("loadMore").hidden=items.length>=totalItems;
+  $("loadMore").textContent=`加载更多（${items.length}/${totalItems}）`;render()}catch(e){uiAlert(e.message)}}
+function ops(it){if(inTrash)return `<button onclick="restore('${it.id}')">恢复</button>
+ <button class="danger" onclick="purge('${it.id}')">彻底删除</button>`;
+ let h="";
+ if(it.is_dir)h+=`<button onclick="openDir('${it.id}')">打开</button>`;
+ else h+=`<button onclick="preview('${it.id}')">预览</button>
+ <button onclick="startDownload('${it.id}')">下载</button>
+ <button onclick="makeShare('${it.id}')">直链</button>`;
+ h+=`<button onclick="showDetail('${it.id}')">详情</button>
+ <button onclick="rename('${it.id}')">重命名</button>
+ <button class="danger" onclick="trash('${it.id}')">删除</button>`;return h}
+function render(){const g=$("grid");g.className=view==="list"?"list":"grid";g.style.gridTemplateColumns=view==="big"?"repeat(auto-fill,minmax(260px,1fr))":"";
+ $("empty").hidden=items.length>0;
+ g.innerHTML=items.map(it=>`<div class="card glass ${selected.has(it.id)?"selected":""}" data-id="${it.id}"
+   draggable="${!inTrash}" oncontextmenu="return ctxMenu(event,'${it.id}')"
+   ondblclick="${it.is_dir?`openDir('${it.id}')`:`preview('${it.id}')`}">
+  <button class="fav ${it.favorite?"on":""}" title="收藏" onclick="event.stopPropagation();toggleFav('${it.id}')">${it.favorite?"★":"☆"}</button>
+  <input type="checkbox" class="sel" ${selected.has(it.id)?"checked":""} onchange="toggleSel('${it.id}',this.checked)" onclick="event.stopPropagation()">
+  <div class="thumb">${thumb(it)}</div>
+  <div class="name" title="${esc(it.name)}">${esc(it.name)}</div>
+  <div class="meta">${it.is_dir?"文件夹":fmt(it.size)} · ${(it.modified_at||"").slice(0,16).replace("T"," ")}</div>
+  <div class="ops">${ops(it)}</div></div>`).join("");
+ g.querySelectorAll(".card").forEach(card=>{
+  const id=card.dataset.id,it=items.find(x=>x.id===id);
+  card.ondragstart=e=>e.dataTransfer.setData("text/plain",id);
+  let pressTimer=null;
+  card.addEventListener("touchstart",()=>{pressTimer=setTimeout(()=>{
+    toggleSel(id,!selected.has(id));if(navigator.vibrate)navigator.vibrate(30)},500)},{passive:true});
+  card.addEventListener("touchend",()=>clearTimeout(pressTimer));
+  card.addEventListener("touchmove",()=>clearTimeout(pressTimer),{passive:true});
+  card.onclick=e=>{if(window.innerWidth>900)return;
+    if(e.target.closest("button,input"))return;
+    if(selected.size){toggleSel(id,!selected.has(id));return}
+    if(it.is_dir)openDir(id);else preview(id)};
+  if(it&&it.is_dir&&!inTrash){
+   card.ondragover=e=>{e.preventDefault();card.classList.add("dragover")};
+   card.ondragleave=()=>card.classList.remove("dragover");
+   card.ondrop=e=>{e.preventDefault();card.classList.remove("dragover");
+    const dragId=e.dataTransfer.getData("text/plain");
+    if(dragId&&dragId!==id)moveTo(dragId,id)}}});
+ updateBatch()}
+function find(id){return items.find(x=>x.id===id)}
+function openDir(id){const it=find(id);pathStack.push({id,name:it.name});parentId=id;clearSel();load()}
+async function moveTo(id,target){try{await api("/api/move",{method:"POST",body:{id,parent_id:target}});
+ load();loadOverview()}catch(e){uiAlert(e.message)}}
+/* selection / batch */
+function toggleSel(id,on){on?selected.add(id):selected.delete(id);render()}
+function clearSel(){selected.clear();if(items.length)render();updateBatch()}
+function updateBatch(){$("batchbar").classList.toggle("show",selected.size>0);
+ $("batchInfo").textContent=`已选 ${selected.size} 项`}
+async function batchTrash(){if(!await uiConfirm(`把选中的 ${selected.size} 项移到回收站？`))return;
+ for(const id of [...selected])await api("/api/trash",{method:"POST",body:{id}}).catch(()=>{});
+ clearSel();load();loadOverview()}
+async function batchMove(){for(const id of [...selected])
+ await api("/api/move",{method:"POST",body:{id,parent_id:null}}).catch(()=>{});
+ clearSel();load()}
+/* context menu */
+function ctxMenu(e,id){e.preventDefault();const it=find(id);if(!it)return false;
+ const m=$("ctx");let h="";
+ if(inTrash)h=`<button onclick="restore('${id}');hideCtx()">恢复</button>
+  <button onclick="purge('${id}');hideCtx()">彻底删除</button>`;
+ else{h=it.is_dir?`<button onclick="openDir('${id}');hideCtx()">打开</button>`
+  :`<button onclick="preview('${id}');hideCtx()">预览</button>
+    <button onclick="startDownload('${id}');hideCtx()">下载</button>
+    <button onclick="makeShare('${id}');hideCtx()">生成直链</button>`;
+  h+=`<button onclick="rename('${id}');hideCtx()">重命名</button>
+      <button onclick="moveCopy('${id}','move');hideCtx()">移动到…</button>
+      <button onclick="moveCopy('${id}','copy');hideCtx()">复制到…</button>
+      <button onclick="toggleFav('${id}');hideCtx()">收藏/取消收藏</button>
+      <button onclick="showDetail('${id}');hideCtx()">文件详情</button>
+      <button onclick="trash('${id}');hideCtx()">删除</button>`}
+ m.innerHTML=h;m.style.display="block";
+ m.style.left=Math.min(e.clientX,innerWidth-200)+"px";m.style.top=Math.min(e.clientY,innerHeight-280)+"px";
+ return false}
+function hideCtx(){$("ctx").style.display="none"}
+document.addEventListener("click",hideCtx);
+async function toggleFav(id){try{await api("/api/favorite",{method:"POST",body:{id}});load()}catch(e){uiAlert(e.message)}}
+async function showDetail(id){try{const d=await api("/api/detail/"+id);
+ $("detailPanel").innerHTML=`<button style="float:right" onclick="document.getElementById('detailPanel').classList.remove('show')">✕</button>
+ <div style="font-size:56px;text-align:center;padding:18px">${icon(d)}</div><h3>${esc(d.name)}</h3>
+ <p>路径：${esc(d.path)}<br>大小：${d.is_dir?"文件夹":fmt(d.size)}<br>类型：${esc(d.mime||"—")}
+ <br>创建时间：${(d.created_at||"").replace("T"," ").slice(0,19)}
+ <br>修改时间：${(d.modified_at||"").replace("T"," ").slice(0,19)}
+ <br>最近访问：${d.last_accessed_at?d.last_accessed_at.replace("T"," ").slice(0,19):"—"}
+ <br>收藏：${d.favorite?"⭐ 是":"否"}${d.sha256?`<br>SHA-256：<span style="word-break:break-all">${d.sha256}</span>`:""}</p>`;
+ $("detailPanel").classList.add("show");
+ if(!d.is_dir)loadVersions(id)}catch(e){uiAlert(e.message)}}
+async function loadVersions(id){try{const v=await api("/api/versions/"+id);
+ const el=document.createElement("div");
+ el.innerHTML=`<hr><h4>文件版本</h4>
+ <p><button onclick="snapshotVersion('${id}')">保存当前为新版本</button></p>`+
+ (v.items.length?v.items.map(x=>`<p>v${x.version} · ${fmt(x.size)} · ${(x.created_at||"").slice(0,16).replace("T"," ")} ${esc(x.note||"")}<br>
+  <button onclick="restoreVersion('${x.id}','${id}')">恢复</button>
+  <a href="/api/versions/${x.id}/download"><button>下载此版</button></a>
+  <button class="danger" onclick="deleteVersion('${x.id}','${id}')">删除</button></p>`).join("")
+  :'<p class="muted">暂无历史版本</p>');
+ $("detailPanel").appendChild(el)}catch(e){}}
+async function snapshotVersion(id){try{const d=await api("/api/versions/"+id+"/snapshot",{method:"POST",body:{}});
+ uiAlert("已保存为 v"+d.version);showDetail(id)}catch(e){uiAlert(e.message)}}
+async function restoreVersion(vid,id){if(!await uiConfirm("恢复到此版本？当前状态会先自动存为新版本，可撤销。"))return;
+ try{const d=await api("/api/versions/"+vid+"/restore",{method:"POST",body:{}});
+ uiAlert(d.message);load();showDetail(id)}catch(e){uiAlert(e.message)}}
+async function deleteVersion(vid,id){if(!await uiConfirm("删除此历史版本？"))return;
+ try{await api("/api/versions/"+vid+"/delete",{method:"POST",body:{}});showDetail(id)}catch(e){uiAlert(e.message)}}
+async function batchDownload(){for(const id of [...selected]){const it=find(id);
+ if(it&&!it.is_dir)startDownload(id)}clearSel()}
+/* crud */
+async function mkdir(){const name=await uiPrompt("文件夹名称");if(!name)return;
+ try{await api("/api/folders",{method:"POST",body:{name,parent_id:parentId||null}});load();loadOverview()}catch(e){uiAlert(e.message)}}
+async function rename(id){const it=find(id);const name=await uiPrompt("新名称",it?it.name:"");if(!name)return;
+ try{await api("/api/rename",{method:"POST",body:{id,name}});load()}catch(e){uiAlert(e.message)}}
+async function pickFolder(title){const d=await api("/api/folders/all");
+ return new Promise(res=>{const m=$("uiModal");$("uiTitle").textContent=title;
+  $("uiMsg").hidden=true;$("uiInput").hidden=true;$("uiCancel").hidden=false;
+  let list=$("uiFolderList");
+  if(!list){list=document.createElement("div");list.id="uiFolderList";
+   list.style.cssText="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px";
+   $("uiInput").after(list)}
+  list.hidden=false;list.innerHTML="";
+  const mk=(label,val)=>{const b=document.createElement("button");b.textContent=label;
+   b.style.cssText="text-align:left;padding:11px 14px;border-radius:12px";
+   b.onclick=()=>{m.hidden=true;list.hidden=true;res(val)};list.appendChild(b)};
+  mk("📁 根目录","");
+  d.items.forEach(f=>mk("📁 "+f.path,f.id));
+  m.hidden=false;
+  $("uiOk").onclick=()=>{m.hidden=true;list.hidden=true;res(null)};
+  $("uiCancel").onclick=()=>{m.hidden=true;list.hidden=true;res(null)};
+  m.onclick=e=>{if(e.target===m){m.hidden=true;list.hidden=true;res(null)}}})}
+async function moveCopy(id,what){const target=await pickFolder(what==="move"?"移动到…":"复制到…");
+ if(target===null)return;
+ try{await api("/api/"+what,{method:"POST",body:{id,parent_id:target||null}});load();loadOverview()}catch(e){uiAlert(e.message)}}
+async function trash(id){if(!await uiConfirm("移到回收站？"))return;
+ try{await api("/api/trash",{method:"POST",body:{id}});selected.delete(id);load();loadOverview()}catch(e){uiAlert(e.message)}}
+async function restore(id){try{await api("/api/restore",{method:"POST",body:{id}});load();loadOverview()}catch(e){uiAlert(e.message)}}
+async function purge(id){if(!await uiConfirm("彻底删除，不可恢复？"))return;
+ try{await api("/api/purge",{method:"POST",body:{id}});load();loadOverview()}catch(e){uiAlert(e.message)}}
+async function purgeAll(){if(!await uiConfirm("清空回收站，不可恢复？"))return;
+ try{await api("/api/purge",{method:"POST",body:{all:true}});load();loadOverview()}catch(e){uiAlert(e.message)}}
+function setNav(v){navView=v;inTrash=(v==="trash");
+ document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===v));
+ if(v==="files"){pathStack=[{id:"",name:"根目录"}];parentId=""}
+ clearSel();load()}
+function toggleTrash(){setNav(inTrash?"files":"trash")}
+let pvScale=1,pvDeg=0;
+function imgZoom(f){pvScale*=f;const i=$("pvImg");if(i)i.style.transform=`scale(${pvScale}) rotate(${pvDeg}deg)`}
+function imgRot(){pvDeg=(pvDeg+90)%360;const i=$("pvImg");if(i)i.style.transform=`scale(${pvScale}) rotate(${pvDeg}deg)`}
+function prevNext(id,dir){const files=items.filter(x=>!x.is_dir);
+ const idx=files.findIndex(x=>x.id===id);if(idx<0)return;
+ const n=files[(idx+dir+files.length)%files.length];pvScale=1;pvDeg=0;preview(n.id)}
+function isVideoFile(it){if(!it)return false;if((it.mime||"").startsWith("video/"))return true;
+ return ["mp4","mkv","avi","mov","wmv","flv","webm","m4v","mpg","mpeg","3gp","3g2","ts","m2ts","mts","rm","rmvb","vob","ogv","f4v","asf","divx"].includes((it.name.split(".").pop()||"").toLowerCase())}
+function isAudioFile(it){if(!it)return false;if((it.mime||"").startsWith("audio/"))return true;
+ return ["mp3","flac","wav","ogg","oga","m4a","aac","wma","ape","opus","aif","aiff","mid","midi","amr","ac3","dts","mka","ra","wv","tta","dsf","dff"].includes((it.name.split(".").pop()||"").toLowerCase())}
+function isTextFile(it){if(!it)return false;const m=it.mime||"";
+ if(m.startsWith("text/"))return true;
+ if(["application/json","application/xml","application/javascript","application/x-javascript","application/typescript","application/x-sh","application/x-python","application/yaml","application/x-yaml","application/toml"].includes(m))return true;
+ const ext=(it.name.split(".").pop()||"").toLowerCase();
+ return ["txt","md","markdown","json","json5","jsonc","xml","yml","yaml","toml","ini","cfg","conf","log","csv","tsv","py","js","mjs","cjs","ts","jsx","tsx","html","htm","css","scss","less","java","c","h","cpp","hpp","cc","cs","go","rs","rb","php","sh","bash","zsh","ps1","bat","cmd","sql","vue","srt","vtt","ass","properties","env","gradle","kt","swift","scala","pl","lua","r","m","mm","svelte","astro","plist","reg","diff","patch"].includes(ext)
+  ||["dockerfile","makefile",".gitignore",".env"].includes(it.name.toLowerCase())}
+async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody");const sv=$("dlgSave");if(sv)sv.hidden=true;const cp=$("dlgCopy");if(cp)cp.hidden=true;
+ if(mime.startsWith("image/"))b.innerHTML=`<div style="text-align:center">
+  <p style="display:flex;gap:8px;margin:0 0 12px">
+  <button style="flex:1;padding:10px 4px" onclick="prevNext('${id}',-1)">上一张</button>
+  <button style="flex:1;padding:10px 4px" onclick="imgZoom(1.25)">放大</button>
+  <button style="flex:1;padding:10px 4px" onclick="imgZoom(0.8)">缩小</button>
+  <button style="flex:1;padding:10px 4px" onclick="imgRot()">旋转</button>
+  <button style="flex:1;padding:10px 4px" onclick="prevNext('${id}',1)">下一张</button></p>
+  <img id="pvImg" src="/api/preview/${id}" style="max-width:100%;transition:transform .2s"></div>`;
+ else if(isVideoFile(it))b.innerHTML=`<video controls autoplay src="/api/preview/${id}" onerror="this.outerHTML='<p>浏览器无法解码此视频，可下载后播放。</p>'"></video>`;
+ else if(isAudioFile(it))b.innerHTML=`<audio controls autoplay src="/api/preview/${id}" onerror="this.outerHTML='<p>浏览器无法解码此音频，可下载后播放。</p>'"></audio>`;
+ else if(mime==="application/pdf")b.innerHTML=`<iframe src="/api/preview/${id}"></iframe>`;
+ else if(/\.(docx|xlsx|xlsm|pptx)$/i.test(it.name))b.innerHTML=`<iframe src="/api/office/${id}" style="width:100%;height:70vh;border:0;background:#fff;border-radius:10px"></iframe>`;
+ else if(isTextFile(it)){const t=await (await fetch("/api/preview/"+id)).text();
+  let show=t;if(it&&it.name.toLowerCase().endsWith(".json")){try{show=JSON.stringify(JSON.parse(t),null,2)}catch(e){}}
+  const sv2=$("dlgSave");if(sv2){sv2.hidden=false;sv2.onclick=()=>saveText(id)}const cp2=$("dlgCopy");if(cp2)cp2.hidden=false;
+  b.innerHTML=`<p style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+   <span class="muted" id="editState">可直接编辑，保存前自动备份旧版</span></p>
+   <textarea id="textEditor" spellcheck="false" style="width:100%;height:62vh;box-sizing:border-box;
+   background:#141414;color:#eee;border:1px solid rgba(212,175,55,.35);border-radius:12px;
+   padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.6"></textarea>`;
+  b.querySelector("#textEditor").value=show.slice(0,2000000)}
+ else b.innerHTML="该类型不支持预览，请下载查看。";
+ $("dlg").showModal()}
+async function saveText(id){const el=$("textEditor");if(!el)return;
+ const it=find(id);
+ if(it&&it.name.toLowerCase().endsWith(".json")){
+  try{JSON.parse(el.value)}catch(e){if(!await uiConfirm("JSON 格式有误（"+e.message+"），仍要保存吗？"))return}}
+ try{const d=await api("/api/text/"+id,{method:"POST",body:{content:el.value}});
+  $("editState").textContent="✅ 已保存 "+fmt(d.size)+" · "+new Date().toLocaleTimeString();
+  showToast("✅ 已保存");load();loadOverview()}catch(e){uiAlert("保存失败："+e.message)}}
+function copyText(){const el=$("textEditor");if(!el)return;
+ navigator.clipboard.writeText(el.value).then(()=>{
+  const st=$("editState");if(st)st.textContent="✅ 已复制全文 · "+new Date().toLocaleTimeString();
+  showToast("已复制")})}
+async function offlineDl(){const url=await uiPrompt("粘贴要下载的文件链接（http/https），将保存到当前文件夹");if(!url)return;
+ try{await api("/api/offline",{method:"POST",body:{url:url.trim(),parent_id:parentId||null}});
+  showToast("离线下载已开始");pollOffline()}catch(e){uiAlert(e.message)}}
+let offlineTimer=null;
+async function pollOffline(){clearInterval(offlineTimer);
+ const tick=async()=>{try{const d=await api("/api/offline");
+  const run=d.items.filter(j=>j.status==="run");
+  if(run.length){const j=run[0];
+   showToast(`⬇ ${j.name||"下载中"} ${j.total?Math.floor(j.done/j.total*100)+"%":fmt(j.done)}`)}
+  else{clearInterval(offlineTimer);
+   const last=d.items[0];
+   if(last&&last.status==="done"){showToast("✅ 离线下载完成："+last.name);load();loadOverview()}
+   if(last&&last.status==="err")uiAlert("离线下载失败："+last.error)}
+ }catch(e){clearInterval(offlineTimer)}};
+ tick();offlineTimer=setInterval(tick,3000)}
+async function showLogs(){const d=await api("/api/logs?limit=100");
+ $("dlgBody").innerHTML="<h3>操作日志</h3><pre>"+esc(d.items.map(l=>`${l.ts} ${l.action} ${l.detail}`).join("\n"))+"</pre>";
+ $("dlg").showModal()}
+async function doBackup(){try{const d=await api("/api/backup",{method:"POST",body:{}});
+ uiAlert("备份完成："+d.file+"（"+fmt(d.size)+"）")}catch(e){uiAlert(e.message)}}
+async function makeShare(id){const days=await uiPrompt("直链有效天数（留空或0=永久）","7");if(days===null)return;
+ try{const d=await api("/api/share",{method:"POST",body:{id,expires_days:parseFloat(days)||null}});
+ const url=location.origin+d.url;
+ try{await navigator.clipboard.writeText(url)}catch(e){}
+ await uiPrompt("直链已生成（已尝试复制，带文件名后缀）。/d/ 下载、/s/ 预览播放：",url)}catch(e){uiAlert(e.message)}}
+async function showShares(){try{const d=await api("/api/shares");
+ $("dlgBody").innerHTML="<h3>直链管理</h3>"+(d.items.length?d.items.map(s=>
+ `<p>${esc(s.name||"(文件已删)")} · ${s.enabled?"✅ 启用":"⏸ 已暂停"}${s.has_password?" · 🔒密码":""}
+ · 访问 ${s.access_count||0} 次 · 下载 ${s.downloads}${s.max_downloads?"/"+s.max_downloads:""} 次
+ · ${s.expires_at?"到期 "+new Date(s.expires_at*1000).toLocaleString():"永久"}
+ · 创建 ${(s.created_at||"").slice(0,10)}
+ <button onclick="toggleShare('${s.id}')">${s.enabled?"暂停":"恢复"}</button>
+ <button class="danger" onclick="revokeShare('${s.id}')">撤销</button></p>`).join(""):"<p>暂无直链。</p>");
+ $("dlg").showModal()}catch(e){uiAlert(e.message)}}
+async function toggleShare(id){try{await api("/api/share/toggle",{method:"POST",body:{id}});showShares()}catch(e){uiAlert(e.message)}}
+async function revokeShare(id){if(!await uiConfirm("撤销后该直链立即失效，确定？"))return;
+ await api("/api/share/revoke",{method:"POST",body:{id}});showShares()}
+async function makeToken(){if(!await uiConfirm("生成新的 API 令牌？旧令牌会立即失效。"))return;
+ try{const d=await api("/api/token",{method:"POST",body:{}});
+ try{await navigator.clipboard.writeText(d.token)}catch(e){}
+ await uiPrompt("API 令牌（只显示这一次，已尝试复制）：",d.token)}catch(e){uiAlert(e.message)}}
+/* ---------- V3 views ---------- */
+function openDrawer(){$("sidebar").classList.add("open");$("drawerMask").classList.add("show")}
+function closeDrawer(){$("sidebar").classList.remove("open");$("drawerMask").classList.remove("show")}
+function bnHome(){document.querySelectorAll("#bottomNav [data-bn]").forEach(b=>b.classList.toggle("on",b.dataset.bn==="home"));
+ setNav("files");window.scrollTo({top:0,behavior:"smooth"})}
+function bnGo(v){document.querySelectorAll("#bottomNav [data-bn]").forEach(b=>b.classList.toggle("on",b.dataset.bn===v));setNav(v)}
+function openUploadSheet(){if(window.innerWidth<=900)$("uploadSheet").showModal();else openUpload()}
+function sheetPick(accept){$("uploadSheet").close();const pk=$("picker");
+ pk.accept=accept;uploadTarget={id:parentId||null,name:pathStack[pathStack.length-1].name};pk.click()}
+function toggleSidebar(){document.querySelector(".layout").classList.toggle("narrow");
+ const sb=$("sidebar");sb.classList.toggle("collapsed");
+ $("sidebarToggle").textContent=sb.classList.contains("collapsed")?"":"« 收缩导航";
+ document.querySelectorAll("#sidebar .nav button").forEach(b=>{const lb=b.querySelector(".lb");if(lb)b.title=lb.textContent})}
+function goHome(){setNav('files');parentId='';pathStack=[{id:'',name:'根目录'}];load();loadOverview();window.scrollTo({top:0,behavior:'smooth'})}
+function globalSearch(){const v=$("globalQ").value.trim();
+ if(v){let h=JSON.parse(localStorage.getItem("searchHistory")||"[]");
+  h=[v,...h.filter(x=>x!==v)].slice(0,10);localStorage.setItem("searchHistory",JSON.stringify(h))}
+ $("q").value=v;setNav("files");load()}
+function selectAll(){items.forEach(i=>selected.add(i.id));render()}
+function invertSel(){items.forEach(i=>selected.has(i.id)?selected.delete(i.id):selected.add(i.id));render()}
+async function batchCopy(){for(const id of [...selected])
+ await api("/api/copy",{method:"POST",body:{id,parent_id:null}}).catch(()=>{});
+ clearSel();load();loadOverview()}
+async function showNotifications(){try{const d=await api("/api/notifications");
+ $("dlgBody").innerHTML="<h3>🔔 通知中心</h3>"+(d.items.length?d.items.map(n=>
+ `<p>${n.is_read?"":"<b>[未读]</b> "}${esc(n.title)} <span class="muted">${esc(n.body||"")} · ${(n.ts||"").replace("T"," ").slice(0,16)}</span></p>`).join(""):"<p>暂无通知。</p>")
+ +'<p><button onclick="markRead()">全部标记已读</button> <button class="danger" onclick="clearNotifs()">清空通知</button></p>';
+ $("dlg").showModal()}catch(e){uiAlert(e.message)}}
+async function clearNotifs(){if(!await uiConfirm("清空全部通知？"))return;
+ await api("/api/notifications/delete",{method:"POST",body:{all:true}});refreshBell();showNotifications()}
+async function markRead(){await api("/api/notifications/read",{method:"POST",body:{}});refreshBell();showNotifications()}
+async function refreshBell(){try{const d=await api("/api/notifications");
+ $("bellDot").hidden=!d.unread;$("bellDot").textContent=d.unread}catch(e){}}
+setNav=function(v){navView=v;inTrash=(v==="trash");
+ document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===v));
+ closeDrawer();
+ const isFiles=["files","favorites","recent","trash"].includes(v);
+ $("viewPanel").innerHTML="";$("overview").style.display=isFiles?"":"none";
+ document.querySelector(".toolbar").style.display=isFiles?"":"none";
+ $("drop").style.display=isFiles?"":"none";$("grid").style.display=isFiles?"":"none";
+ $("empty").style.display=isFiles?"":"none";
+ if(isFiles){if(v==="files"){pathStack=[{id:"",name:"根目录"}];parentId=""}clearSel();load();loadOverview()}
+ else renderView(v)};
+async function renderView(v){const box=$("viewPanel");
+ box.innerHTML='<div class="skel"></div>';
+ try{
+  if(v==="logs"){const d=await api("/api/logs?limit=100");
+   box.innerHTML=`<section class="panel glass"><h3>📜 操作日志</h3><pre>${esc(d.items.map(l=>`${l.ts} ${l.action} ${l.detail}`).join("\n"))}</pre></section>`;return}
+  if(v==="backup")return viewBackup(box);
+  if(v==="security")return viewSecurity(box);
+  if(v==="monitor")return viewMonitor(box);
+  if(v==="settings")return viewSettings(box);
+ }catch(e){box.innerHTML=`<section class="panel glass"><h3>加载失败</h3><p class="err">${esc(e.message)}</p></section>`}}
+async function viewBackup(box){const d=await api("/api/backup/list");
+ box.innerHTML=`<section class="panel glass"><h3>💾 备份中心</h3>
+ <p class="muted">备份位置：${esc(d.path)}<br>${esc(d.retention)}<br>完整备份包含数据库、文件数据、回收站与配置。恢复数据库前会自动快照当前库，恢复需二次确认。</p>
+ <p><button class="primary" onclick="doBackup();setTimeout(()=>renderView('backup'),900)">手动备份数据库</button>
+ <button onclick="fullBackup()">完整备份（数据库+文件+配置）</button></p>
+ ${d.items.map(b=>`<p>${esc(b.name)} · ${fmt(b.size)} · ${b.modified.replace("T"," ").slice(0,16)}
+ <button onclick="verifyBackup('${esc(b.name)}')">完整性检查</button>
+ <a href="/api/backup/download?name=${encodeURIComponent(b.name)}"><button>导出下载</button></a>
+ ${b.name.endsWith(".db")?`<button onclick="restoreBackup('${esc(b.name)}')">恢复此数据库</button>`:""}</p>`).join("")||"<p>暂无备份。</p>"}
+ </section>`}
+async function fullBackup(){try{const d=await api("/api/backup/full",{method:"POST",body:{}});
+ uiAlert("完整备份完成："+d.file+"（"+fmt(d.size)+"）");renderView("backup")}catch(e){uiAlert(e.message)}}
+async function verifyBackup(name){try{const d=await api("/api/backup/verify",{method:"POST",body:{name}});
+ uiAlert("完整性检查："+JSON.stringify(d))}catch(e){uiAlert(e.message)}}
+async function restoreBackup(name){if(!await uiConfirm("恢复数据库到 "+name+"？当前库会先自动快照。"))return;
+ if(!await uiConfirm("再次确认：恢复后文件记录以该备份为准，确定？"))return;
+ try{await api("/api/backup/restore",{method:"POST",body:{name}});uiAlert("恢复完成");loadOverview()}
+ catch(e){uiAlert(e.message)}}
+async function viewSecurity(box){const d=await api("/api/security");
+ box.innerHTML=`<section class="panel glass"><h3>🛡 安全中心</h3>
+ <p>登录失败限制：10 分钟内 5 次锁定（当前窗口失败 ${d.login_failures_10min_window} 次）<br>
+ 会话有效期：${d.session_ttl_seconds/3600} 小时<br>
+ API 令牌：${d.api_token_active?"已启用（哈希存储）":"未启用"}<br>
+ 有效直链：${d.active_shares} 条<br></p>
+ <h4>最近登录记录</h4><pre>${esc(d.recent_logins.map(l=>`${l.ts} ${l.action} ${l.detail} ${l.ip}`).join("\n")||"暂无")}</pre>
+ <h4>审计日志</h4><pre>${esc(d.audit.map(l=>`${l.ts} ${l.action} ${l.detail}`).join("\n"))}</pre></section>`}
+async function viewMonitor(box){const d=await api("/api/monitor");
+ box.innerHTML=`<section class="panel glass"><h3>📊 系统监控（真实数据）</h3>
+ <div class="ov-grid">
+ <div class="ov-item"><div class="k">CPU 使用率</div><div class="v">${d.cpu_pct??"—"}%</div></div>
+ <div class="ov-item"><div class="k">内存使用率</div><div class="v">${d.mem_used_pct??"—"}%</div><div class="s">可用 ${fmt(d.mem_available||0)}</div></div>
+ <div class="ov-item"><div class="k">磁盘剩余</div><div class="v">${fmt(d.disk_free)}</div><div class="s">总 ${fmt(d.disk_total)}</div></div>
+ <div class="ov-item"><div class="k">网络</div><div class="v" style="font-size:17px">↓${fmt(d.net_rx_bps)}/s ↑${fmt(d.net_tx_bps)}/s</div></div>
+ <div class="ov-item"><div class="k">Web 服务</div><div class="v">${d.web_ok?"正常":"异常"}</div></div>
+  </div><h4>最近错误</h4><pre>${esc(d.recent_errors.map(e=>`${e.ts} ${e.action} ${e.detail}`).join("\n")||"暂无")}</pre>
+ <button onclick="renderView('monitor')">刷新</button></section>`}
+async function viewSettings(box){const s=await api("/api/settings");
+ box.innerHTML=`<section class="panel glass"><h3>⚙️ 系统设置</h3>
+ <h4>空间预警阈值</h4>
+ <p>使用率预警 % <input id="warnPct" type="number" value="${s.warn_pct}" style="width:90px">
+ 剩余严重不足 GB <input id="critGb" type="number" value="${s.critical_free_gb}" style="width:90px">
+ <button class="primary" onclick="saveSettings()">保存</button></p>
+ <h4>🧹 系统清理</h4>
+ <p><button onclick="cleanupPreview()">查看可清理项</button> <span id="cleanupInfo" class="muted"></span></p>
+ <p><button onclick="cleanupRun()">清理过期分片与缩略图缓存</button>
+ <span class="muted">不删除用户文件与回收站内容。</span></p>
+ <h4>🔁 重复文件检测</h4>
+ <p><button onclick="showDuplicates()">扫描重复文件</button></p>
+ <div id="dupInfo"></div>
+ <h4>🔑 修改登录密码</h4>
+ <p>当前密码 <input id="curPw" type="password" autocomplete="current-password"></p>
+ <p>新密码 <input id="newPw" type="password" autocomplete="new-password" placeholder="至少 6 位">
+ 确认新密码 <input id="newPw2" type="password" autocomplete="new-password"></p>
+ <p><button class="primary" onclick="changePassword()">修改密码</button>
+ <span class="muted">改完后自动退出系统，所有设备需用新密码重新登录。</span></p>
+</section>`}
+async function cleanupPreview(){try{const d=await api("/api/cleanup/preview");
+ $("cleanupInfo").textContent=`过期分片 ${d.expired_tmp.count} 个/${fmt(d.expired_tmp.bytes)} · 缩略图缓存 ${d.thumbs.count} 个/${fmt(d.thumbs.bytes)} · 回收站 ${d.trash.count} 项/${fmt(d.trash.bytes)} · 历史版本 ${d.versions.count} 个/${fmt(d.versions.bytes)} · 失效上传任务 ${d.stale_uploads} 个`;
+ }catch(e){uiAlert(e.message)}}
+async function cleanupRun(){if(!await uiConfirm("清理过期上传分片和缩略图缓存？不影响用户文件。"))return;
+ try{const d=await api("/api/cleanup/run",{method:"POST",body:{kinds:["expired_tmp","thumbs"]}});
+ uiAlert("已释放 "+fmt(d.freed_bytes));cleanupPreview()}catch(e){uiAlert(e.message)}}
+async function showDuplicates(){const box=$("dupInfo");box.innerHTML="扫描中…";
+ try{const d=await api("/api/duplicates");
+  box.innerHTML=d.group_count?`<p>共 ${d.group_count} 组重复，可释放约 ${fmt(d.releasable_total)}（不会自动删除，请手动处理）</p>`+
+   d.groups.slice(0,50).map(g=>`<p><b>${g.count} 份 × ${fmt(g.size)}</b><br>`+
+    g.items.map((i,idx)=>esc(i.name)+" · "+(i.modified_at||"").slice(0,10)+
+     (idx===0?' <span class="muted">（保留）</span>':
+      ` <button onclick="dupTrash('${i.id}')">删除此份</button>`)).join("<br>")+"</p>").join("")
+   :"<p>没有重复文件 🎉</p>"}catch(e){box.textContent=e.message}}
+async function dupTrash(id){if(!await uiConfirm("把这份重复文件移到回收站？"))return;
+ try{await api("/api/trash",{method:"POST",body:{id}});showToast("已移到回收站");
+  showDuplicates();load();loadOverview()}catch(e){uiAlert(e.message)}}
+async function changePassword(){
+ const cur=$("curPw").value,n1=$("newPw").value,n2=$("newPw2").value;
+ if(n1.length<6)return uiAlert("新密码至少 6 位");
+ if(n1!==n2)return uiAlert("两次输入的新密码不一致");
+ if(!await uiConfirm("确认修改登录密码？其他设备将需要重新登录。"))return;
+ try{const d=await api("/api/change-password",{method:"POST",
+  body:{current_password:cur,new_password:n1}});
+  uiAlert(d.message||"密码修改成功，请用新密码重新登录");
+  csrf="";$("app").hidden=true;$("loginWrap").hidden=false;$("login").hidden=false;
+  }catch(e){uiAlert(e.message)}}
+async function saveSettings(){try{await api("/api/settings",{method:"POST",
+ body:{warn_pct:parseFloat($("warnPct").value),critical_free_gb:parseFloat($("critGb").value)}});
+ uiAlert("已保存")}catch(e){uiAlert(e.message)}}
+/* ---------- transfer center ---------- */
+const CHUNK=4*1024*1024;let tasks=[],taskSeq=0;
+function toggleTransfer(){$("transfer").classList.toggle("show")}
+function etaText(t){if(t.status!=="run"||!t.speed)return"";
+ const s=Math.max(0,(t.total-t.done)/t.speed);
+ return s<60?` · 剩余约 ${Math.ceil(s)} 秒`:` · 剩余约 ${Math.floor(s/60)} 分 ${Math.ceil(s%60)} 秒`}
+let toastTimer=null;
+function showToast(msg){const el=$("toast");if(!el)return;el.textContent=msg;el.style.display="block";
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",3500)}
+
+function uiModalShow(title,msg,opts={}){return new Promise(res=>{
+ const m=$("uiModal");$("uiTitle").textContent=title;
+ $("uiMsg").textContent=msg||"";$("uiMsg").hidden=!msg;
+ const inp=$("uiInput");inp.hidden=!opts.input;inp.value=opts.value||"";
+ $("uiCancel").hidden=!!opts.noCancel;
+ m.hidden=false;if(opts.input)setTimeout(()=>{inp.focus();inp.select()},50);
+ const done=v=>{m.hidden=true;$("uiOk").onclick=$("uiCancel").onclick=m.onclick=inp.onkeydown=null;res(v)};
+ $("uiOk").onclick=()=>done(opts.input?inp.value:true);
+ $("uiCancel").onclick=()=>done(opts.input?null:false);
+ m.onclick=e=>{if(e.target===m)done(opts.input?null:false)};
+ inp.onkeydown=e=>{if(e.key==="Enter")done(inp.value);if(e.key==="Escape")done(null)};
+})}
+function uiPrompt(msg,value=""){return uiModalShow("灵风AI云盘",msg,{input:true,value})}
+function uiConfirm(msg){return uiModalShow("请确认",msg,{})}
+function uiAlert(msg){return uiModalShow("灵风AI云盘",String(msg),{noCancel:true})}
+document.addEventListener("DOMContentLoaded",()=>{const d=$("dlg");if(d)d.addEventListener("close",()=>{const sv=$("dlgSave");if(sv)sv.hidden=true;const cp=$("dlgCopy");if(cp)cp.hidden=true})});
+document.addEventListener("click",e=>{
+ const d=$("dlg");
+ if(d&&d.open&&e.target===d)d.close();
+ const sh=$("uploadSheet");
+ if(sh&&sh.open&&e.target===sh)sh.close()});
+function renderTasks(){const box=$("tasks");
+ const active=tasks.filter(t=>t.status==="run"||t.status==="pause").length;
+ $("tcount").textContent=active?`(${active})`:"";
+ if(!tasks.length){box.innerHTML='<p class="muted">暂无传输任务。上传或下载文件后会显示在这里。</p>';return}
+ const upTasks=tasks.filter(t=>t.kind==="up");
+ const totDone=upTasks.reduce((a,t)=>a+t.done,0),totAll=upTasks.reduce((a,t)=>a+t.total,0);
+ const totPct=totAll?Math.min(100,totDone/totAll*100):0;
+ const head=upTasks.length>1?`<div class="task"><b>总体上传进度 ${totPct.toFixed(1)}%</b>
+  <div class="bar"><i style="width:${totPct.toFixed(1)}%"></i></div>
+  <div class="tmeta">${fmt(totDone)} / ${fmt(totAll)} · 共 ${upTasks.length} 个文件，已完成 ${upTasks.filter(t=>t.status==="done").length} 个</div></div>`:"";
+ box.innerHTML=head+tasks.map(t=>{const pct=t.total?Math.min(100,t.done/t.total*100):0;
+  const st={run:'<span class="st-run">传输中</span>',pause:'<span class="muted">已暂停</span>',queue:'<span class="muted">排队中</span>',
+   done:'<span class="st-ok">✅ 完成</span>',err:'<span class="st-err">❌ 失败</span>',
+   cancel:'<span class="muted">已取消</span>'}[t.status];
+  return `<div class="task"><div class="tname">${t.kind==="up"?"⬆":"⬇"} ${esc(t.name)}</div>
+  <div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+  <div class="tmeta">${st} · ${fmt(t.done)} / ${fmt(t.total)}（${pct.toFixed(1)}%）
+  ${t.status==="run"&&t.speed?` · ${fmt(t.speed)}/s`:""}${etaText(t)}
+  ${t.error?`<br><span class="st-err">${esc(t.error)}</span>`:""}</div>
+  <div class="tops">
+  ${t.status==="run"?`<button onclick="pauseTask(${t.id})">暂停</button>`:""}
+  ${t.status==="pause"?`<button onclick="resumeTask(${t.id})">继续</button>`:""}
+  ${t.status==="err"||t.status==="cancel"?`<button onclick="retryTask(${t.id})">重试</button>`:""}
+  ${t.status==="run"||t.status==="pause"||t.status==="queue"?`<button class="danger" onclick="cancelTask(${t.id})">取消</button>`:""}
+  ${t.recovered?`<button onclick="reselectFile(${t.id})">重新选择文件继续</button>`:""}
+  </div></div>`}).join("")}
+function newTask(kind,name,total){const t={id:++taskSeq,kind,name,total,done:0,speed:0,
+ status:"run",error:"",paused:false,cancelled:false,lastT:Date.now(),lastDone:0,run:null};
+ tasks.unshift(t);$("transfer").classList.add("show");renderTasks();return t}
+function tick(t){const now=Date.now(),dt=(now-t.lastT)/1000;
+ if(dt>=0.5){t.speed=(t.done-t.lastDone)/dt;t.lastT=now;t.lastDone=t.done}renderTasks()}
+function pauseTask(id){const t=tasks.find(x=>x.id===id);if(t){t.paused=true;t.status="pause";t.speed=0;renderTasks()}}
+function resumeTask(id){const t=tasks.find(x=>x.id===id);if(t){t.paused=false;t.status="run";t.lastT=Date.now();t.lastDone=t.done;renderTasks()}}
+async function cancelTask(id){const t=tasks.find(x=>x.id===id);if(!t)return;
+ t.cancelled=true;t.paused=false;t.status="cancel";
+ if(t.kind==="up"&&t.uploadId)await api("/api/upload/"+t.uploadId,{method:"DELETE"}).catch(()=>{});
+ renderTasks()}
+function retryTask(id){const t=tasks.find(x=>x.id===id);if(!t||!t.run)return;
+ t.cancelled=false;t.paused=false;t.error="";t.status="run";t.lastT=Date.now();t.lastDone=t.done;t.run()}
+function clearDone(){tasks=tasks.filter(t=>t.status==="run"||t.status==="pause");renderTasks()}
+async function waitWhilePaused(t){while(t.paused&&!t.cancelled)
+ await new Promise(r=>setTimeout(r,300))}
+/* upload */
+let uploadTarget=null;  // {id,name} locked at queue time
+async function openUpload(){
+ const d=await api("/api/folders/all").catch(()=>({items:[]}));
+ const cur=pathStack[pathStack.length-1];
+ $("dlgBody").innerHTML=`<h3>⬆ 上传文件</h3>
+ <p>上传到文件夹（选定后锁定，上传过程中切换目录不会改变）：</p>
+ <select id="upTarget" style="width:100%">
+ <option value="">📁 根目录</option>
+ ${d.items.map(f=>`<option value="${f.id}" ${f.id===parentId?"selected":""}>📁 ${esc(f.path)}</option>`).join("")}
+ </select>
+ <p class="muted">当前目录：${esc(cur?cur.name:"根目录")}。拖拽上传则固定传到当前目录。</p>
+ <p><button class="primary" onclick="confirmUpload()">选择文件并上传</button>
+ <button onclick="confirmUploadFolder()">📁 选择整个文件夹上传</button></p>
+ <p class="muted">文件夹上传会保留子目录结构，自动在目标文件夹下建好各级子文件夹。</p>`;
+ $("dlg").showModal()}
+function confirmUpload(){const sel=$("upTarget");
+ uploadTarget={id:sel.value||null,name:sel.options[sel.selectedIndex].textContent.replace("📁 ","")};
+ $("dlg").close();document.getElementById('picker').click()}
+function confirmUploadFolder(){const sel=$("upTarget");
+ uploadTarget={id:sel.value||null,name:sel.options[sel.selectedIndex].textContent.replace("📁 ","")};
+ $("dlg").close();document.getElementById('folderPicker').click()}
+async function ensureFolderPath(baseId,parts,cache){
+ let parent=baseId,key=baseId||"root";
+ for(const part of parts){key+="/"+part;
+  if(cache[key]){parent=cache[key];continue}
+  const d=await api("/api/files?parent_id="+(parent||""));
+  let found=d.items.find(i=>i.is_dir&&i.name===part);
+  if(!found)found=await api("/api/folders",{method:"POST",body:{name:part,parent_id:parent}});
+  parent=found.id;cache[key]=parent}
+ return parent}
+async function queueFolder(files){
+ const dest=uploadTarget||{id:parentId||null,name:"根目录"};uploadTarget=null;
+ const cache={};let n=0;
+ for(const f of files){
+  const rel=(f.webkitRelativePath||f.name).split("/");
+  const dirs=rel.slice(0,-1);
+  try{const pid=await ensureFolderPath(dest.id,dirs,cache);
+   queueFiles([f],{id:pid,name:dest.name+"/"+dirs.join("/")});n++}
+  catch(e){uiAlert("建文件夹失败："+rel.join("/")+" "+e.message)}}
+ if(n)uiAlert(`已加入上传队列 ${n} 个文件，目标：${dest.name}（保留目录结构）`)}
+function queueFiles(files,target){
+ const dest=target||uploadTarget||{id:parentId||null,
+   name:(pathStack[pathStack.length-1]||{}).name||"根目录"};
+ uploadTarget=null;
+ for(const f of files){const t=newTask("up",f.name+" → "+dest.name,f.size);
+  t.file=f;t.parentId=dest.id;t.status="queue";t.run=()=>uploadOne(t)}
+ renderTasks();pumpQueue()}
+function pumpQueue(){let active=tasks.filter(t=>t.kind==="up"&&t.status==="run").length;
+ for(const t of [...tasks].reverse()){if(active>=2)break;
+  if(t.kind==="up"&&t.status==="queue"&&!t.cancelled){t.status="run";active++;
+   t.run().finally(()=>pumpQueue())}}renderTasks()}
+function reselectFile(id){const t=tasks.find(x=>x.id===id);if(!t)return;
+ const inp=document.createElement("input");inp.type="file";
+ inp.onchange=()=>{const f=inp.files[0];if(!f)return;
+  if(f.name!==t.name||f.size!==t.total){uiAlert("请选择同一个文件（名称和大小需一致）才能断点续传");return}
+  t.file=f;t.recovered=false;t.error="";t.status="queue";t.cancelled=false;
+  t.run=()=>uploadOne(t);renderTasks();pumpQueue()};
+ inp.click()}
+async function recoverTasks(){try{const d=await api("/api/uploads");
+  for(const u of d.items){
+   if(u.received_chunks>=u.total_chunks){
+    await api(`/api/upload/${u.upload_id}/complete`,{method:"POST",body:{}}).catch(()=>{});
+    continue}
+   const t=newTask("up",u.filename,u.total_size);
+   t.done=u.done_bytes;t.status="pause";t.recovered=true;t.uploadId=u.upload_id;
+   t.error=`页面刷新后恢复：后端已保存 ${u.received_chunks}/${u.total_chunks} 个分片（已校验记录），重新选择同一文件即可断点续传，完成后 SHA-256 校验。`}
+  const saved=JSON.parse(localStorage.getItem("dlTasks")||"[]");
+  for(const dlt of saved){const t=newTask("down",dlt.name,dlt.total);
+   t.nodeId=dlt.nodeId;t.parts=[];t.next=0;t.status="pause";
+   t.error="页面刷新后恢复的下载任务，点继续重新下载。";
+   t.run=()=>downloadOne(t)}
+  if(d.items.length||saved.length)$("transfer").classList.add("show");
+  renderTasks()}catch(e){}}
+function saveDlTasks(){try{localStorage.setItem("dlTasks",JSON.stringify(
+ tasks.filter(t=>t.kind==="down"&&(t.status==="run"||t.status==="pause"))
+ .map(t=>({name:t.name,total:t.total,nodeId:t.nodeId}))))}catch(e){}}
+const drop=$("drop");
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",ev=>queueFiles(ev.dataTransfer.files,{id:parentId||null,name:(pathStack[pathStack.length-1]||{}).name||'根目录'}));
+async function sha256(file){const buf=await file.arrayBuffer();
+ const h=await crypto.subtle.digest("SHA-256",buf);
+ return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function uploadOne(t){const file=t.file;
+ try{
+  const sha=await sha256(file);
+  const init=await api("/api/upload/init",{method:"POST",body:{filename:file.name,total_size:file.size,
+   chunk_size:CHUNK,sha256:sha,parent_id:t.parentId||null}});
+  t.uploadId=init.upload_id;const received=new Set(init.received);
+  const total=Math.max(1,Math.ceil(file.size/CHUNK));
+  t.done=[...received].reduce((a,i)=>a+Math.min(CHUNK,file.size-i*CHUNK),0);tick(t);
+  for(let i=0;i<total;i++){if(t.cancelled)return;await waitWhilePaused(t);if(t.cancelled)return;
+   if(received.has(i))continue;
+   const blob=file.slice(i*CHUNK,Math.min(file.size,(i+1)*CHUNK));
+   let attempt=0;
+   while(true){try{await api(`/api/upload/${t.uploadId}/chunk/${i}`,{method:"PUT",body:await blob.arrayBuffer()});break}
+    catch(e){if(t.cancelled)return;if(++attempt>=3)throw e;
+     t.error=`第 ${i+1} 片失败，重试 ${attempt}/3…`;renderTasks();
+     await new Promise(r=>setTimeout(r,1000*attempt))}}
+   t.error="";t.done=Math.min(file.size,(i+1)*CHUNK);tick(t)}
+  await api(`/api/upload/${t.uploadId}/complete`,{method:"POST",body:{}});
+  t.done=t.total;t.status="done";if(t.kind==="up")showToast("✅ 上传完成："+t.name);t.speed=0;renderTasks();load();loadOverview();
+ }catch(e){if(!t.cancelled){t.status="err";t.error=e.message;renderTasks()}}}
+/* download (chunked Range, pausable) */
+function startDownload(id){const it=find(id);if(!it)return;
+ const t=newTask("down",it.name,it.size);t.nodeId=id;t.parts=[];t.next=0;
+ t.run=()=>downloadOne(t);saveDlTasks();t.run()}
+async function downloadOne(t){
+ try{
+  while(t.next<t.total){if(t.cancelled)return;await waitWhilePaused(t);if(t.cancelled)return;
+   const end=Math.min(t.total,t.next+CHUNK)-1;
+   let attempt=0,buf;
+   while(true){try{const r=await fetch(`/api/download/${t.nodeId}`,
+      {headers:{Range:`bytes=${t.next}-${end}`}});
+     if(!r.ok&&r.status!==206)throw new Error("HTTP "+r.status);
+     buf=await r.arrayBuffer();break}
+    catch(e){if(t.cancelled)return;if(++attempt>=3)throw e;
+     t.error=`下载失败，重试 ${attempt}/3…`;renderTasks();
+     await new Promise(r=>setTimeout(r,1000*attempt))}}
+   t.error="";t.parts.push(buf);t.next=end+1;t.done=t.next;tick(t)}
+  const blob=new Blob(t.parts);const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=t.name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  t.status="done";if(t.kind==="up")showToast("✅ 上传完成："+t.name);t.speed=0;renderTasks();saveDlTasks();
+ }catch(e){if(!t.cancelled){t.status="err";t.error=e.message;renderTasks()}}}
+(async()=>{try{const d=await api("/api/me");csrf=d.csrf;$("loginWrap").hidden=true;$("login").hidden=true;$("app").hidden=false;
+ setView(view);load();loadOverview();recoverTasks();refreshBell();if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){showLogin()}})();
+</script><div id="uiModal" hidden><div class="ui-card">
+<h3 id="uiTitle"></h3><p id="uiMsg"></p>
+<input id="uiInput" hidden>
+<div class="ui-btns"><button class="ui-cancel" id="uiCancel">取消</button>
+<button class="ui-ok" id="uiOk">确定</button></div></div></div>
+</body></html>
