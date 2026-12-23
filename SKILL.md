@@ -35,10 +35,11 @@ description: 在 Muse 虚拟机部署「灵风AI云盘」私人网盘（FastAPI+
 
 1. 查环境：系统/Python/CPU/内存、`df -h`、`df -i`、端口占用。不要假设磁盘容量，不要清理 Muse 原有文件。
 2. 复制 cloud-drive/ 到 ~/workspace/muse-cloud-drive/
-3. `bash setup.sh`（建 venv、装依赖、生成随机 SECRET_KEY 与登录密码到 LOGIN.txt 权限600、建 data 目录）
-4. 本机启动验证：`bash start.sh` 后 curl http://127.0.0.1:8770/health 应返回 ok；跑 tests/test_all.py 应 39/39（注意：cleanup.py 会删全部节点，正式数据上不要跑）
-5. systemd 托管：`bash install-service.sh`（三服务 muse-cloud-drive 8770 / -edge 17844 / -tunnel，只绑 127.0.0.1，禁止直接公开管理端口）
-6. 公网入口 Cloudflare Tunnel（需用户本人 Cloudflare 账号+域名，登录授权须用户完成）：
+3. 头像：把你自己的 Muse 头像复制为 cloud-drive/app/avatar.webp（谁安装显示谁的；不放则显示默认 👤）
+4. `bash setup.sh`（建 venv、装依赖、生成随机 SECRET_KEY 与登录密码到 LOGIN.txt 权限600、建 data 目录）
+5. 本机启动验证：`bash start.sh` 后 curl http://127.0.0.1:8770/health 应返回 ok；跑 tests/test_all.py 应 39/39（注意：cleanup.py 会删全部节点，正式数据上不要跑）
+6. systemd 托管：`bash install-service.sh`（三服务 muse-cloud-drive 8770 / -edge 17844 / -tunnel，只绑 127.0.0.1，禁止直接公开管理端口）
+7. 公网入口 Cloudflare Tunnel（需用户本人 Cloudflare 账号+域名，登录授权须用户完成）：
    ```bash
    # 下载 cloudflared 到 bin/
    curl -L -o bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
@@ -64,7 +65,7 @@ description: 在 Muse 虚拟机部署「灵风AI云盘」私人网盘（FastAPI+
    ./bin/cloudflared tunnel --protocol http2 --edge 127.0.0.1:17844 --config tunnel/config.yml run
    ```
    ⚠️ Muse VM 出网经 egress HTTP 代理、UDP 被拦、直连 TLS 被拦截：QUIC 连不上、http2 直连 EOF，必须 `--protocol http2 --edge 127.0.0.1:17844`，由 tunnel/edge_forwarder.py 经代理 CONNECT 到 region1/region2.v2.argotunnel.com:7844（代理地址从环境变量 https_proxy 读，勿把带凭据代理地址写进文件/聊天）。已有 Worker 不要动。
-7. 交付：访问地址、登录方式（密码在 LOGIN.txt）、实际磁盘容量、数据路径、服务状态、测试结果、备份恢复方式、未实现功能。无法验证的明确标注，不得假装成功。
+8. 交付：访问地址、登录方式（密码在 LOGIN.txt）、实际磁盘容量、数据路径、服务状态、测试结果、备份恢复方式、未实现功能。无法验证的明确标注，不得假装成功。
 
 ## ⚠️ 1033 与巡检（必读）
 
