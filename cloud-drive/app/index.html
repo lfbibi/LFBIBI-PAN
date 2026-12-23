@@ -369,14 +369,14 @@ aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--go
 <div class="err" id="lerr"></div><button class="primary" style="width:100%" onclick="doLogin()">登 录</button></div>
 <footer class="copyright">© <span class="copyYear">2026</span> 灵风AI管理系统</footer></div>
 <div id="app" hidden>
-<header><button id="hamburger" onclick="openDrawer()">☰</button><h1 style="cursor:pointer" title="返回首页" onclick="goHome()">☁️ <b>灵风AI云盘</b> <span style="font-size:12px;color:var(--gold)">V3.5</span></h1><button id="mSearchBtn" style="display:none" onclick="document.getElementById('globalQ').classList.toggle('show');document.getElementById('globalQ').focus()">🔍</button><input id="globalQ" placeholder="🔍 全局搜索文件" style="min-width:180px" onkeydown="if(event.key==='Enter')globalSearch()">
+<header><button id="hamburger" onclick="openDrawer()">☰</button><h1 style="cursor:pointer" title="返回首页" onclick="goHome()">☁️ <b>灵风AI云盘</b> <span style="font-size:12px;color:var(--gold)">V3.6</span></h1><button id="mSearchBtn" style="display:none" onclick="document.getElementById('globalQ').classList.toggle('show');document.getElementById('globalQ').focus()">🔍</button><input id="globalQ" placeholder="🔍 全局搜索文件" style="min-width:180px" onkeydown="if(event.key==='Enter')globalSearch()">
 <button title="深/浅色切换" onclick="toggleTheme()">🌗</button>
-<button class="bell" onclick="showNotifications()">🔔<span class="dot" id="bellDot" hidden></span></button><span style="position:relative"><button title="用户菜单" style="padding:2px;border-radius:50%" onclick="document.getElementById('userMenu').classList.toggle('show')"><img src="/avatar.webp" onerror="this.outerHTML='👤'" style="width:32px;height:32px;border-radius:50%;object-fit:cover;display:block"></button>
+<button class="bell" onclick="showNotifications()">🔔<span class="dot" id="bellDot" hidden></span></button><span style="position:relative"><button title="用户菜单" style="padding:2px;border-radius:50%" onclick="document.getElementById('userMenu').classList.toggle('show')"><img src="/avatar.webp" style="width:32px;height:32px;border-radius:50%;object-fit:cover;display:block"></button>
 <span id="userMenu" class="glass" style="display:none;position:absolute;right:0;top:44px;padding:10px;z-index:80;min-width:150px;border-radius:12px">
 <b>admin</b><br><button style="margin-top:8px" onclick="logout()">退出登录</button></span></span></header>
 <div id="drawerMask" onclick="closeDrawer()"></div>
 <div class="layout">
-<aside id="sidebar"><div id="drawerUser" style="padding:4px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:10px"><b style="display:flex;align-items:center;gap:10px"><img src="/avatar.webp" onerror="this.outerHTML='👤'" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">admin</b><div class="muted" id="drawerStorage" style="font-size:12px;margin-top:4px">存储加载中…</div></div><nav class="nav">
+<aside id="sidebar"><div id="drawerUser" style="padding:4px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:10px"><b style="display:flex;align-items:center;gap:10px"><img src="/avatar.webp" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">admin</b><div class="muted" id="drawerStorage" style="font-size:12px;margin-top:4px">存储加载中…</div></div><nav class="nav">
 <div class="navgroup">文件管理</div>
 <button data-nav="files" class="on" onclick="setNav('files')"><span class="ic">🗂</span> <span class="lb">全部文件</span></button>
 <button data-nav="favorites" onclick="setNav('favorites')"><span class="ic">⭐</span> <span class="lb">我的收藏</span></button>
@@ -399,7 +399,7 @@ aside.collapsed #sidebarToggle::after{content:"»";font-size:20px;color:var(--go
 <div id="viewPanel"></div><section id="overview" class="glass">总览加载中…</section>
 <div class="toolbar">
 <span class="crumbs" id="crumbs"></span>
-<input id="q" placeholder="🔍 搜索文件名" oninput="load()">
+<input id="q" placeholder="🔍 搜索文件名" oninput="load()"><button onclick="contentSearch()" title="搜索文件内容">全文搜索</button>
 <select id="kind" onchange="load()"><option value="">全部类型</option><option value="folder">文件夹</option>
 <option value="image">图片</option><option value="video">视频</option><option value="audio">音频</option>
 <option value="pdf">PDF</option><option value="text">文本</option><option value="doc">文档</option><option value="archive">压缩包</option><option value="program">程序</option></select>
@@ -628,7 +628,8 @@ function ctxMenu(e,id){e.preventDefault();const it=find(id);if(!it)return false;
  else{h=it.is_dir?`<button onclick="openDir('${id}');hideCtx()">打开</button>`
   :`<button onclick="preview('${id}');hideCtx()">预览</button>
     <button onclick="startDownload('${id}');hideCtx()">下载</button>
-    <button onclick="makeShare('${id}');hideCtx()">生成直链</button>`;
+    <button onclick="makeShare('${id}');hideCtx()">生成直链</button>`+
+    (/\.(zip|tar|tar\.gz|tgz)$/i.test(it.name)?`<button onclick="unzipFile('${id}');hideCtx()">在线解压</button>`:"");
   h+=`<button onclick="rename('${id}');hideCtx()">重命名</button>
       <button onclick="moveCopy('${id}','move');hideCtx()">移动到…</button>
       <button onclick="moveCopy('${id}','copy');hideCtx()">复制到…</button>
@@ -732,7 +733,12 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
   <button style="flex:1;padding:10px 4px" onclick="imgRot()">旋转</button>
   <button style="flex:1;padding:10px 4px" onclick="prevNext('${id}',1)">下一张</button></p>
   <img id="pvImg" src="/api/preview/${id}" style="max-width:100%;transition:transform .2s"></div>`;
- else if(isVideoFile(it))b.innerHTML=`<video controls autoplay src="/api/preview/${id}" onerror="this.outerHTML='<p>浏览器无法解码此视频，可下载后播放。</p>'"></video>`;
+ else if(isVideoFile(it)){b.innerHTML=`<video id="pvVideo" controls autoplay src="/api/preview/${id}" crossorigin="use-credentials" onerror="this.outerHTML='<p>浏览器无法解码此视频，可下载后播放。</p>'"><track kind="subtitles" src="/api/subtitle/${id}" srclang="zh" label="字幕" default></video>
+  <p style="display:flex;gap:8px;justify-content:center;margin:10px 0 0">${[0.5,1,1.25,1.5,2].map(r=>`<button style="flex:1;padding:8px 4px" onclick="setRate(${r})">${r}×</button>`).join("")}</p>`;
+  const v=b.querySelector("#pvVideo");const saved=parseFloat(localStorage.getItem("resume_"+id)||0);
+  v.addEventListener("loadedmetadata",()=>{if(saved>5&&saved<v.duration-5){v.currentTime=saved;showToast("已续播到 "+Math.floor(saved/60)+":"+String(Math.floor(saved%60)).padStart(2,"0"))}});
+  v.addEventListener("timeupdate",()=>{if(v.currentTime>3)localStorage.setItem("resume_"+id,v.currentTime)});
+  v.addEventListener("ended",()=>localStorage.removeItem("resume_"+id))}
  else if(isAudioFile(it))b.innerHTML=`<audio controls autoplay src="/api/preview/${id}" onerror="this.outerHTML='<p>浏览器无法解码此音频，可下载后播放。</p>'"></audio>`;
  else if(mime==="application/pdf")b.innerHTML=`<iframe src="/api/preview/${id}"></iframe>`;
  else if(/\.(docx|xlsx|xlsm|pptx)$/i.test(it.name))b.innerHTML=`<iframe src="/api/office/${id}" style="width:100%;height:70vh;border:0;background:#fff;border-radius:10px"></iframe>`;
@@ -782,7 +788,10 @@ async function makeShare(id){const days=await uiPrompt("直链有效天数（留
  try{const d=await api("/api/share",{method:"POST",body:{id,expires_days:parseFloat(days)||null}});
  const url=location.origin+d.url;
  try{await navigator.clipboard.writeText(url)}catch(e){}
- await uiPrompt("直链已生成（已尝试复制，带文件名后缀）。/d/ 下载、/s/ 预览播放：",url)}catch(e){uiAlert(e.message)}}
+ $("dlgBody").innerHTML=`<h3>直链已生成</h3><p style="word-break:break-all">${esc(url)}</p>
+  <img src="/api/qr?text=${encodeURIComponent(url)}" style="width:220px;height:220px;background:#fff;padding:8px;border-radius:12px">
+  <p class="muted">扫码下载 · /d/ 下载、/s/ 预览播放 · 已尝试复制链接</p>`;
+  $("dlg").showModal()}catch(e){uiAlert(e.message)}}
 async function showShares(){try{const d=await api("/api/shares");
  $("dlgBody").innerHTML="<h3>直链管理</h3>"+(d.items.length?d.items.map(s=>
  `<p>${esc(s.name||"(文件已删)")} · ${s.enabled?"✅ 启用":"⏸ 已暂停"}${s.has_password?" · 🔒密码":""}
@@ -813,6 +822,17 @@ function toggleSidebar(){document.querySelector(".layout").classList.toggle("nar
  $("sidebarToggle").textContent=sb.classList.contains("collapsed")?"":"« 收缩导航";
  document.querySelectorAll("#sidebar .nav button").forEach(b=>{const lb=b.querySelector(".lb");if(lb)b.title=lb.textContent})}
 function goHome(){setNav('files');parentId='';pathStack=[{id:'',name:'根目录'}];load();loadOverview();window.scrollTo({top:0,behavior:'smooth'})}
+async function contentSearch(){const v=($("globalQ").value||$("q").value||"").trim();
+ if(v.length<2){uiAlert("全文搜索至少输入 2 个字");return}
+ try{const d=await api("/api/search/content?q="+encodeURIComponent(v));
+  $("dlgBody").innerHTML="<h3>全文搜索："+esc(v)+"</h3>"+(d.items.length?d.items.map(x=>
+   `<p style="text-align:left"><b>${esc(x.name)}</b><br><span class="muted">${esc(x.snippet||"")}</span><br>
+    <button onclick="document.getElementById('dlg').close();preview('${x.id}')">预览</button></p>`).join(""):"<p>没找到包含该内容的文件。</p>");
+  $("dlg").showModal()}catch(e){uiAlert(e.message)}}
+async function unzipFile(id){if(!await uiConfirm("在线解压到同目录新文件夹？"))return;
+ try{showToast("解压中…");const d=await api("/api/unzip",{method:"POST",body:{id}});
+  showToast("✅ 已解压 "+d.files+" 个文件到「"+d.folder+"」");load();loadOverview()}catch(e){uiAlert("解压失败："+e.message)}}
+function setRate(r){const v=document.getElementById("pvVideo");if(v){v.playbackRate=r;showToast(r+"× 倍速")}}
 function globalSearch(){const v=$("globalQ").value.trim();
  if(v){let h=JSON.parse(localStorage.getItem("searchHistory")||"[]");
   h=[v,...h.filter(x=>x!==v)].slice(0,10);localStorage.setItem("searchHistory",JSON.stringify(h))}

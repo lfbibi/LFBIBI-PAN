@@ -1329,11 +1329,126 @@ def service_worker():
 
 @app.get("/avatar.webp")
 def avatar_img():
-    f=BASE/"app"/"avatar.webp"
-    if not f.exists(): raise HTTPException(404,"no avatar")
-    return FileResponse(f,media_type="image/webp")
+    return FileResponse(BASE/"app"/"avatar.webp",media_type="image/webp")
 
 @app.get("/",response_class=HTMLResponse)
 def index():
     return HTMLResponse((BASE/"app"/"index.html").read_text(encoding="utf-8"),
         headers={"Cache-Control":"no-cache, no-store, must-revalidate"})
+
+# ---------- V3.6: unzip / content search / QR / subtitle ----------
+@app.post("/api/unzip")
+async def unzip_file(req:Request):
+    require_csrf(req); body=await req.json()
+    import zipfile, tarfile
+    with closing(db()) as c:
+        row=get_node(c,body.get("id"),trashed=0)
+        if row["is_dir"]: raise HTTPException(400,"文件夹不能解压")
+        name=row["name"]; low=name.lower()
+        if not low.endswith((".zip",".tar",".tar.gz",".tgz")):
+            raise HTTPException(400,"只支持 zip/tar/tar.gz 在线解压")
+        src=file_path_for(row)
+        stem=re.sub(r"\.(zip|tar\.gz|tgz|tar)$","",name,flags=re.I) or "解压"
+        folder_name=unique_name(c,row["parent_id"],stem)
+        fid=str(uuid.uuid4()); ts=now()
+        c.execute("INSERT INTO nodes(id,parent_id,name,is_dir,size,created_at,modified_at) VALUES(?,?,?,1,0,?,?)",
+                  (fid,row["parent_id"],folder_name,ts,ts))
+        dir_cache={"":fid}; count=0; total=0
+        def ensure_dir(parts):
+            key=""
+            for part in parts:
+                parent=dir_cache[key]; key=key+"/"+part if key else part
+                if key not in dir_cache:
+                    did=str(uuid.uuid4())
+                    c.execute("INSERT INTO nodes(id,parent_id,name,is_dir,size,created_at,modified_at) VALUES(?,?,?,1,0,?,?)",
+                              (did,parent,unique_name(c,parent,part),ts,ts))
+                    dir_cache[key]=did
+            return dir_cache[key]
+        def add_file(parts,data):
+            nonlocal count,total
+            if count>=5000: raise HTTPException(400,"压缩包文件过多（>5000）")
+            total+=len(data)
+            if total>5*1024**3: raise HTTPException(400,"解压后超过 5GB")
+            pid=ensure_dir(parts[:-1]); fname=unique_name(c,pid,parts[-1])
+            nid=str(uuid.uuid4()); storage=nid
+            (FILES/storage).write_bytes(data)
+            c.execute("INSERT INTO nodes(id,parent_id,name,is_dir,storage_name,size,sha256,mime,created_at,modified_at) VALUES(?,?,?,0,?,?,?,?,?,?)",
+                      (nid,pid,fname,storage,len(data),hashlib.sha256(data).hexdigest(),
+                       mimetypes.guess_type(fname)[0],ts,ts))
+            count+=1
+        try:
+            if low.endswith(".zip"):
+                with zipfile.ZipFile(src) as z:
+                    for info in z.infolist():
+                        if info.is_dir(): continue
+                        parts=[p for p in info.filename.replace("\\","/").split("/") if p not in ("",".","..")]
+                        if not parts: continue
+                        try: fname=info.filename.encode("cp437").decode("gbk")
+                        except Exception: fname=info.filename
+                        parts=[p for p in fname.replace("\\","/").split("/") if p not in ("",".","..")]
+                        add_file(parts,z.read(info))
+            else:
+                with tarfile.open(src) as t:
+                    for m in t.getmembers():
+                        if not m.isfile(): continue
+                        parts=[p for p in m.name.replace("\\","/").split("/") if p not in ("",".","..")]
+                        if parts: add_file(parts,t.extractfile(m).read())
+        except HTTPException:
+            c.rollback(); raise
+        except Exception as e:
+            c.rollback(); raise HTTPException(400,f"解压失败：{e}")
+        c.commit()
+    log("unzip",f"{name} -> {folder_name} ({count})",req.client.host)
+    return {"ok":True,"folder":folder_name,"files":count}
+
+TEXT_SEARCH_EXT={".txt",".md",".py",".js",".ts",".json",".html",".css",".xml",".csv",".log",".ini",".yaml",".yml",".toml",".sh",".sql",".java",".c",".cpp",".go",".rs",".php",".srt",".vtt"}
+@app.get("/api/search/content")
+def search_content(req:Request,q:str=""):
+    require_auth(req)
+    q=q.strip()
+    if len(q)<2: return {"items":[]}
+    out=[]
+    with closing(db()) as c:
+        rows=c.execute("SELECT * FROM nodes WHERE trashed=0 AND is_dir=0 AND size<=2097152").fetchall()
+    for r in rows:
+        if os.path.splitext(r["name"])[1].lower() not in TEXT_SEARCH_EXT: continue
+        try: text=file_path_for(r).read_text(encoding="utf-8",errors="ignore")
+        except Exception: continue
+        idx=text.lower().find(q.lower())
+        if idx<0: continue
+        snippet=text[max(0,idx-40):idx+80].replace("\n"," ")
+        d=node_dict(r); d["snippet"]=snippet; out.append(d)
+        if len(out)>=50: break
+    return {"items":out}
+
+@app.get("/api/qr")
+def qr_code(req:Request,text:str=""):
+    require_auth(req)
+    if not text or len(text)>1000: raise HTTPException(400,"内容不合法")
+    import qrcode, io
+    img=qrcode.make(text)
+    buf=io.BytesIO(); img.save(buf,format="PNG")
+    from fastapi.responses import Response
+    return Response(buf.getvalue(),media_type="image/png")
+
+@app.get("/api/subtitle/{nid}")
+def subtitle(req:Request,nid:str):
+    require_auth(req)
+    with closing(db()) as c:
+        row=get_node(c,nid,trashed=0)
+        stem=os.path.splitext(row["name"])[0]
+        subs=c.execute("SELECT * FROM nodes WHERE trashed=0 AND is_dir=0 AND parent_id IS ?" if row["parent_id"] is None else
+                       "SELECT * FROM nodes WHERE trashed=0 AND is_dir=0 AND parent_id=?",
+                       (row["parent_id"],)).fetchall()
+        cand=None
+        for s in subs:
+            sstem,sext=os.path.splitext(s["name"])
+            if sext.lower() in (".vtt",".srt") and (sstem==stem or sstem.startswith(stem+".") or sstem.startswith(stem+"_")):
+                cand=s
+                if sext.lower()==".vtt": break
+        if not cand: raise HTTPException(404,"无同名字幕")
+        text=file_path_for(cand).read_text(encoding="utf-8",errors="ignore")
+    if cand["name"].lower().endswith(".srt"):
+        text="WEBVTT\n\n"+re.sub(r"(\d{2}:\d{2}:\d{2}),(\d{3})",r"\1.\2",text)
+    from fastapi.responses import Response
+    return Response(text,media_type="text/vtt; charset=utf-8")
