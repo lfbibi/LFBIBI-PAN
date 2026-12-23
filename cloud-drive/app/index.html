@@ -767,7 +767,7 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
    <img id="pdfImg" src="/api/pdf/${id}/page/0" style="width:100%;background:#fff;border-radius:8px">`;
   api("/api/pdf/"+id+"/info").then(d=>{pdfPages=d.pages;pdfShow(id)}).catch(e=>{$("pdfInfo").textContent="PDF 打开失败"}) }
  else if(/\.(docx|xlsx|xlsm|pptx)$/i.test(it.name))b.innerHTML=`<iframe src="/api/office/${id}" style="width:100%;height:70vh;border:0;background:#fff;border-radius:10px"></iframe>`;
- else if(isTextFile(it)){const t=await (await fetch("/api/preview/"+id)).text();
+ else if(isTextFile(it)){const t=await (await fetch("/api/preview/"+id,{cache:"no-store"})).text();
   let show=t;if(it&&it.name.toLowerCase().endsWith(".json")){try{show=JSON.stringify(JSON.parse(t),null,2)}catch(e){}}
   const sv2=$("dlgSave");if(sv2){sv2.hidden=false;sv2.onclick=()=>saveText(id)}const cp2=$("dlgCopy");if(cp2)cp2.hidden=false;
   b.innerHTML=`<p style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
@@ -789,6 +789,7 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
  else b.innerHTML="该类型不支持预览，请下载查看。";
  $("dlg").showModal()}
 async function saveText(id){const el=$("textEditor");if(!el)return;
+ if(!el.value.trim()&&!await uiConfirm("编辑器是空的，保存会清空文件，确定？"))return;
  const it=find(id);
  if(it&&it.name.toLowerCase().endsWith(".json")){
   try{JSON.parse(el.value)}catch(e){if(!await uiConfirm("JSON 格式有误（"+e.message+"），仍要保存吗？"))return}}

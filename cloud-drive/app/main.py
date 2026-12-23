@@ -701,7 +701,7 @@ def preview(nid:str,req:Request):
         return transcode_stream(file_path_for(row),"audio")
     if mime.startswith("text/") or mime in text_mimes or ext in text_exts or row["name"].lower() in ("dockerfile","makefile",".gitignore",".env"):
         return FileResponse(file_path_for(row),media_type="text/plain; charset=utf-8",
-                            headers={"Content-Disposition":"inline","X-Content-Type-Options":"nosniff"})
+                            headers={"Content-Disposition":"inline","X-Content-Type-Options":"nosniff","Cache-Control":"no-store"})
     raise HTTPException(415,"该类型不支持预览")
 
 # ---------- chunked upload ----------
