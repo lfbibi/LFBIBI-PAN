@@ -611,7 +611,7 @@ function render(){const g=$("grid");g.className=view==="list"?"list":"grid";g.st
   <button class="fav ${it.favorite?"on":""}" title="收藏" onclick="event.stopPropagation();toggleFav('${it.id}')">${it.favorite?"★":"☆"}</button>
   <input type="checkbox" class="sel" ${selected.has(it.id)?"checked":""} onchange="toggleSel('${it.id}',this.checked)" onclick="event.stopPropagation()">
   <div class="thumb">${thumb(it)}</div>
-  <div class="name" title="${esc(it.name)}">${it.pinned?"📌 ":""}${esc(it.name)}</div>
+  <div class="name" title="${esc(it.name)}">${it.pinned?`<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-2px" fill="#d4af37"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3H4v2h7v7h2v-7h7v-2h-1c-1.66 0-3-1.34-3-3z"/></svg> `:""}${esc(it.name)}</div>
   <div class="meta">${it.is_dir?"文件夹":fmt(it.size)} · ${(it.modified_at||"").slice(0,16).replace("T"," ")}</div>
   <div class="ops">${ops(it)}</div></div>`).join("");
  g.querySelectorAll(".card").forEach(card=>{
@@ -662,7 +662,7 @@ function ctxMenu(e,id){e.preventDefault();const it=find(id);if(!it)return false;
       <button onclick="moveCopy('${id}','move');hideCtx()">移动到…</button>
       <button onclick="moveCopy('${id}','copy');hideCtx()">复制到…</button>
       <button onclick="toggleFav('${id}');hideCtx()">收藏/取消收藏</button>
-      <button onclick="togglePin('${id}');hideCtx()">${find(id)&&find(id).pinned?"取消置顶":"📌 置顶"}</button>
+      <button onclick="togglePin('${id}');hideCtx()">${find(id)&&find(id).pinned?"取消置顶":"置顶"}</button>
       <button onclick="showDetail('${id}');hideCtx()">文件详情</button>
       <button onclick="trash('${id}');hideCtx()">删除</button>`}
  m.innerHTML=h;m.style.display="block";
