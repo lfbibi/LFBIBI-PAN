@@ -38,11 +38,32 @@ description: 在 Muse 虚拟机部署「灵风AI云盘」私人网盘（FastAPI+
 3. `bash setup.sh`（建 venv、装依赖、生成随机 SECRET_KEY 与登录密码到 LOGIN.txt 权限600、建 data 目录）
 4. 本机启动验证：`bash start.sh` 后 curl http://127.0.0.1:8770/health 应返回 ok；跑 tests/test_all.py 应 39/39（注意：cleanup.py 会删全部节点，正式数据上不要跑）
 5. systemd 托管：`bash install-service.sh`（三服务 muse-cloud-drive 8770 / -edge 17844 / -tunnel，只绑 127.0.0.1，禁止直接公开管理端口）
-6. 公网入口（需用户本人 Cloudflare 账号+域名，登录授权须用户完成）：
-   - 下载 cloudflared 到 bin/
-   - `cloudflared tunnel login` 授权选域名；`cloudflared tunnel create muse-cloud-drive`
-   - tunnel/config.yml：ingress 指向 http://127.0.0.1:8770，其余 404；DNS 加 CNAME 到隧道
-   - Muse VM 出网经 egress HTTP 代理、UDP 被拦、直连 TLS 被拦截：cloudflared 必须 `--protocol http2 --edge 127.0.0.1:17844`，由 tunnel/edge_forwarder.py 经代理 CONNECT 到 region1/region2.v2.argotunnel.com:7844（代理地址从环境变量 https_proxy 读，勿把带凭据代理地址写进文件/聊天）
+6. 公网入口 Cloudflare Tunnel（需用户本人 Cloudflare 账号+域名，登录授权须用户完成）：
+   ```bash
+   # 下载 cloudflared 到 bin/
+   curl -L -o bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+   chmod +x bin/cloudflared
+   # 登录授权（打开链接，用户本人选域名授权）
+   ./bin/cloudflared tunnel login
+   # 建隧道（生成 tunnel/<隧道ID>.json 凭据，权限600，勿外传）
+   ./bin/cloudflared tunnel create muse-cloud-drive
+   # 绑定域名（drive 换成你的子域名，example.com 换成你的域名）
+   ./bin/cloudflared tunnel route dns muse-cloud-drive drive.example.com
+   ```
+   tunnel/config.yml（隧道ID/域名换成自己的）：
+   ```yaml
+   tunnel: <隧道ID>
+   credentials-file: /home/hatch/workspace/muse-cloud-drive/tunnel/<隧道ID>.json
+   ingress:
+     - hostname: drive.example.com
+       service: http://127.0.0.1:8770
+     - service: http_status:404
+   ```
+   运行（install-service.sh 已含此命令）：
+   ```bash
+   ./bin/cloudflared tunnel --protocol http2 --edge 127.0.0.1:17844 --config tunnel/config.yml run
+   ```
+   ⚠️ Muse VM 出网经 egress HTTP 代理、UDP 被拦、直连 TLS 被拦截：QUIC 连不上、http2 直连 EOF，必须 `--protocol http2 --edge 127.0.0.1:17844`，由 tunnel/edge_forwarder.py 经代理 CONNECT 到 region1/region2.v2.argotunnel.com:7844（代理地址从环境变量 https_proxy 读，勿把带凭据代理地址写进文件/聊天）。已有 Worker 不要动。
 7. 交付：访问地址、登录方式（密码在 LOGIN.txt）、实际磁盘容量、数据路径、服务状态、测试结果、备份恢复方式、未实现功能。无法验证的明确标注，不得假装成功。
 
 ## ⚠️ 1033 与巡检（必读）
