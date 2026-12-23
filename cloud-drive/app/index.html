@@ -768,6 +768,16 @@ async function preview(id){const it=find(id),mime=it?it.mime||"":"",b=$("dlgBody
    background:#141414;color:#eee;border:1px solid rgba(212,175,55,.35);border-radius:12px;
    padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.6"></textarea>`;
   b.querySelector("#textEditor").value=show.slice(0,2000000)}
+ else if(/\.(zip|tar|tar\.gz|tgz)$/i.test(it.name)){b.innerHTML="<p class=muted>读取压缩包中…</p>";
+  try{const d=await api("/api/archive/"+id);
+   b.innerHTML=`<h3 style="text-align:left">📦 ${esc(it.name)}（${d.total} 个文件）</h3>
+   <p><button class="primary" style="width:100%;padding:10px" onclick="document.getElementById('dlg').close();unzipFile('${id}')">在线解压到文件夹</button></p>
+   <div style="max-height:55vh;overflow:auto;text-align:left">`+
+   d.items.map(x=>`<p style="display:flex;gap:8px;align-items:center;margin:6px 0">
+     <span style="flex:1;word-break:break-all">${esc(x.name)} <span class="muted">${fmt(x.size)}</span></span>
+     <button onclick="archivePreview('${id}','${encodeURIComponent(x.path)}')">预览</button>
+     <a href="/api/archive/${id}/file?dl=1&path=${encodeURIComponent(x.path)}"><button>下载</button></a></p>`).join("")+"</div>"
+  }catch(e){b.innerHTML="压缩包打开失败："+esc(e.message)}}
  else b.innerHTML="该类型不支持预览，请下载查看。";
  $("dlg").showModal()}
 async function saveText(id){const el=$("textEditor");if(!el)return;
@@ -860,6 +870,8 @@ let pdfPage=0,pdfPages=1;
 function pdfShow(id){const el=$("pdfInfo");if(el)el.textContent=(pdfPage+1)+" / "+pdfPages+" 页";
  const img=$("pdfImg");if(img)img.src="/api/pdf/"+id+"/page/"+pdfPage}
 function pdfGo(id,d){pdfPage=Math.min(Math.max(0,pdfPage+d),pdfPages-1);pdfShow(id)}
+function archivePreview(id,path){const url="/api/archive/"+id+"/file?path="+path;
+ window.open(url,"_blank")}
 function globalSearch(){const v=$("globalQ").value.trim();
  if(v){let h=JSON.parse(localStorage.getItem("searchHistory")||"[]");
   h=[v,...h.filter(x=>x!==v)].slice(0,10);localStorage.setItem("searchHistory",JSON.stringify(h))}

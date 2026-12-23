@@ -1476,3 +1476,51 @@ def pdf_page(req:Request,nid:str,page:int):
     except Exception as e: raise HTTPException(400,f"PDF 渲染失败：{e}")
     from fastapi.responses import Response
     return Response(data,media_type="image/png",headers={"Cache-Control":"private, max-age=3600"})
+
+@app.get("/api/archive/{nid}")
+def archive_list(req:Request,nid:str):
+    require_auth(req)
+    import zipfile, tarfile
+    with closing(db()) as c: row=get_node(c,nid,trashed=0)
+    low=row["name"].lower(); items=[]
+    try:
+        if low.endswith(".zip"):
+            with zipfile.ZipFile(file_path_for(row)) as z:
+                for i in z.infolist():
+                    if i.is_dir(): continue
+                    try: nm=i.filename.encode("cp437").decode("gbk")
+                    except Exception: nm=i.filename
+                    items.append({"path":i.filename,"name":nm,"size":i.file_size})
+        elif low.endswith((".tar",".tar.gz",".tgz")):
+            with tarfile.open(file_path_for(row)) as t:
+                for m in t.getmembers():
+                    if m.isfile(): items.append({"path":m.name,"name":m.name,"size":m.size})
+        else: raise HTTPException(400,"不是支持的压缩包")
+    except HTTPException: raise
+    except Exception as e: raise HTTPException(400,f"压缩包打开失败：{e}")
+    return {"items":items[:2000],"total":len(items)}
+
+@app.get("/api/archive/{nid}/file")
+def archive_file(req:Request,nid:str,path:str="",dl:int=0):
+    require_auth(req)
+    import zipfile, tarfile
+    with closing(db()) as c: row=get_node(c,nid,trashed=0)
+    low=row["name"].lower(); data=None
+    try:
+        if low.endswith(".zip"):
+            with zipfile.ZipFile(file_path_for(row)) as z: data=z.read(path)
+        elif low.endswith((".tar",".tar.gz",".tgz")):
+            with tarfile.open(file_path_for(row)) as t: data=t.extractfile(path).read()
+    except Exception: raise HTTPException(404,"包内文件不存在")
+    if data is None: raise HTTPException(404,"包内文件不存在")
+    if len(data)>100*1024*1024: raise HTTPException(413,"包内文件过大，请解压后查看")
+    from fastapi.responses import Response
+    from urllib.parse import quote
+    fname=path.replace("\\","/").rsplit("/",1)[-1]
+    mime=mimetypes.guess_type(fname)[0] or "application/octet-stream"
+    if fname.lower().endswith((".txt",".md",".py",".js",".json",".html",".css",".xml",".csv",".log",".ini",".yaml",".yml",".toml",".sh",".sql",".srt",".vtt")):
+        mime="text/plain; charset=utf-8"
+    disp="attachment" if dl else "inline"
+    return Response(data,media_type=mime,headers={
+        "Content-Disposition":f"{disp}; filename*=UTF-8''{quote(fname)}",
+        "X-Content-Type-Options":"nosniff"})
