@@ -1,6 +1,6 @@
 # LFBIBI-PAN — 灵风AI云盘 Muse Skill
 
-在 Muse 虚拟机一键部署私人云盘（V3.5），与原版功能一致。
+在 Muse 虚拟机一键部署私人云盘（V3.5）。
 
 ## 在其他 Muse 上安装
 
