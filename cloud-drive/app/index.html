@@ -933,8 +933,8 @@ async function renderView(v){const box=$("viewPanel");
 async function viewBackup(box){const d=await api("/api/backup/list");
  box.innerHTML=`<section class="panel glass"><h3>💾 备份中心</h3>
  <p class="muted">备份位置：${esc(d.path)}<br>${esc(d.retention)}<br>完整备份包含数据库、文件数据、回收站与配置。恢复数据库前会自动快照当前库，恢复需二次确认。</p>
- <p><button class="primary" onclick="doBackup();setTimeout(()=>renderView('backup'),900)">手动备份数据库</button>
- <button onclick="fullBackup()">完整备份（数据库+文件+配置）</button></p>
+ <p style="display:flex;gap:10px"><button style="flex:1;padding:12px 6px" onclick="doBackup();setTimeout(()=>renderView('backup'),900)">手动备份数据库</button>
+ <button style="flex:1;padding:12px 6px" onclick="fullBackup()">完整备份</button></p>
  ${d.items.map(b=>`<p>${esc(b.name)} · ${fmt(b.size)} · ${b.modified.replace("T"," ").slice(0,16)}
  <button onclick="verifyBackup('${esc(b.name)}')">完整性检查</button>
  <a href="/api/backup/download?name=${encodeURIComponent(b.name)}"><button>导出下载</button></a>
